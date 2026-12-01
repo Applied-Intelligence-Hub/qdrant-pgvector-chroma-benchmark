@@ -1,0 +1,2 @@
+DB,Metric,Segments_MB,Vetores_RocksDB_MB,Grafo_HNSW_MB,Restante_segmentos_MB,WAL_MB,Outros_MB,Total_MB,Total_sem_WAL_MB,Vetores_brutos_MB,Rácio_compressão,Espera_indexacao_s
+Qdrant,L2,385.06,274.63,109.89,0.54,96.0,0.01,481.08,385.07,488.28,0.562,260

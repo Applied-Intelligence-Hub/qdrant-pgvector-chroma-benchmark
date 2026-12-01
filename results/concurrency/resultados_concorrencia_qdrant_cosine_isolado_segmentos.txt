@@ -1,0 +1,1 @@
+Coleção disk_test_cosine: 4 segmentos antes do ensaio, 4 depois.

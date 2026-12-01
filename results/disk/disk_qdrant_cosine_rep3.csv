@@ -1,0 +1,2 @@
+DB,Metric,Segments_MB,Vetores_RocksDB_MB,Grafo_HNSW_MB,Restante_segmentos_MB,WAL_MB,Outros_MB,Total_MB,Total_sem_WAL_MB,Vetores_brutos_MB,Rácio_compressão,Espera_indexacao_s
+Qdrant,COSINE,463.15,351.68,110.93,0.54,96.0,0.01,559.17,463.17,488.28,0.72,295

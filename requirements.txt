@@ -20,6 +20,8 @@ scipy==1.17.1
 tqdm==4.67.3
 # Container control / Controlo dos contentores
 docker==7.1.0
+# CPU usage under concurrency / Uso de CPU nos ensaios de concorrência
+psutil==7.2.2
 
 # Personal computer / Computador pessoal (Windows, VS Code): Figures / Figuras 2.1 and/e 2.3
 # gerar_figura_pesquisa.py, gerar_figura_metricas.py

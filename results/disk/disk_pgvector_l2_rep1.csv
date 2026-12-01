@@ -1,0 +1,2 @@
+DB,Metric,Tabela_MB,HNSW_MB,Chave_primaria_MB,TOAST_MB,Outros_MB,Total_MB,WAL_cluster_MB
+pgvector,L2,558.04,782.07,21.45,0.01,0.17,1361.73,1024.01
