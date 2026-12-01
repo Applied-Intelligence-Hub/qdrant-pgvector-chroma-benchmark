@@ -1,0 +1,5 @@
+DB,Metric,m,ef_search,Recall_10,p50_ms,Total_GB,Anon_GB,File_GB,Shmem_GB
+pgvector,Cosine,16,64,97.43,1.66,3.799,0.035,3.696,2.063
+pgvector,Cosine,16,96,98.81,2.16,3.799,0.035,3.696,2.063
+pgvector,Cosine,16,104,98.99,2.19,3.799,0.035,3.696,2.063
+pgvector,Cosine,16,112,99.11,2.27,3.799,0.035,3.696,2.063

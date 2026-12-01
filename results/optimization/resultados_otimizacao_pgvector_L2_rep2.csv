@@ -1,0 +1,4 @@
+DB,Metric,m,ef_search,Recall_10,p50_ms,Total_GB,Anon_GB,File_GB,Shmem_GB
+pgvector,L2,24,64,98.7,5.79,2.701,0.009,2.614,0.137
+pgvector,L2,24,128,99.68,9.72,2.701,0.009,2.614,0.137
+pgvector,L2,24,256,99.9,16.15,2.701,0.009,2.614,0.137

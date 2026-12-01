@@ -1,0 +1,7 @@
+DB,Metric,m,ef_search,Recall_10,p50_ms,Total_GB,Anon_GB,File_GB,Shmem_GB
+Qdrant,Cosine,16,64,98.52,1.99,0.195,0.191,0.0,0.0
+Qdrant,Cosine,16,128,99.66,2.3,0.145,0.141,0.0,0.0
+Qdrant,Cosine,16,256,99.83,2.85,0.145,0.141,0.0,0.0
+Qdrant,Cosine,24,64,98.83,2.05,0.158,0.154,0.0,0.0
+Qdrant,Cosine,24,128,99.7,2.43,0.158,0.154,0.0,0.0
+Qdrant,Cosine,24,256,99.88,3.03,0.158,0.154,0.0,0.0

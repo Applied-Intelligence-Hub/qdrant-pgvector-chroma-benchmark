@@ -1,0 +1,7 @@
+DB,Metric,m,ef_search,Recall_10,p50_ms,Total_GB,Anon_GB,File_GB,Shmem_GB
+ChromaDB,Cosine,16,64,96.09,2.57,0.929,0.927,0.0,0.0
+ChromaDB,Cosine,16,128,98.75,2.64,0.929,0.926,0.0,0.0
+ChromaDB,Cosine,16,256,99.68,3.17,0.928,0.925,0.0,0.0
+ChromaDB,Cosine,32,64,98.03,2.52,1.047,1.045,0.0,0.0
+ChromaDB,Cosine,32,128,99.43,3.13,1.047,1.044,0.0,0.0
+ChromaDB,Cosine,32,256,99.84,3.67,1.048,1.045,0.0,0.0
