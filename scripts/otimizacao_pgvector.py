@@ -6,7 +6,20 @@ Para cada combinação mede o Recall@10 e o p50 em 1 000 consultas e a memória 
 contentor separada em memória do processo (anon), cache de ficheiros (file) e
 memória partilhada (shmem). Uma execução por configuração.
 
+Com --m e --replica repete só os valores de m indicados (cada um com os três
+valores de ef_search) e escreve noutro ficheiro, com o sufixo _rep<N>, sem tocar
+no ficheiro da execução original. Usado para as réplicas (Secção 4.1.4).
+
+Com --perfil afinado (Secção 4.1.9) liga-se ao contentor pgvector-tuned
+(docker/pgvector-tuned-compose.yml, porta 5433, shared_buffers = 2 GB) e usa
+maintenance_work_mem = 2 GB na sessão, como o benchmark_base_pgvector.py
+--perfil afinado. Confirma o shared_buffers no servidor e o maintenance_work_mem
+na sessão, e regista o aviso do pgvector se o grafo deixar de caber em memória.
+Com --ef-search mede só os valores indicados. O ficheiro leva o sufixo _afinado.
+
 Uso: python otimizacao_pgvector.py --metric l2
+     python otimizacao_pgvector.py --metric l2 --m 24 --replica 1
+     python otimizacao_pgvector.py --metric l2 --perfil afinado --m 16 --ef-search 64 80 96 112 128 --replica 1
 """
 import argparse
 import numpy as np
@@ -26,6 +39,13 @@ NUM_QUERIES      = 1_000
 EF_CONSTRUCTION  = 200
 WARMUP_QUERIES   = 50
 CONTAINER_NAME   = "pgvector"
+
+PERFIS = {
+    "omissao": {"container": "pgvector", "port": 5432, "shared_buffers": None,
+                "maintenance_work_mem": "1GB", "sufixo": ""},
+    "afinado": {"container": "pgvector-tuned", "port": 5433, "shared_buffers": "2GB",
+                "maintenance_work_mem": "2GB", "sufixo": "_afinado"},
+}
 
 M_VALUES         = [16, 24, 32]
 EF_SEARCH_VALUES = [64, 128, 256]
@@ -81,15 +101,33 @@ def medir_memoria(container_name: str, amostras: int = 5, intervalo_s: float = 0
     return {"Total_GB": med(0), "Anon_GB": med(1), "File_GB": med(2), "Shmem_GB": med(3)}
 
 # --- Ciclo principal ---
-def run_optimization(metric: str):
+def run_optimization(metric: str, m_values=None, replica=None, perfil="omissao", ef_values=None):
     cfg = METRIC_CONFIG[metric]
-    conn = psycopg2.connect(dbname="vectordb", user="postgres", password="postgres", host="localhost")
+    pf = PERFIS[perfil]
+    m_list = m_values or M_VALUES
+    ef_list = ef_values or EF_SEARCH_VALUES
+    csv_file = cfg["csv_file"].replace(".csv", pf["sufixo"] + ".csv")
+    if replica is not None:
+        csv_file = csv_file.replace(".csv", "_rep{}.csv".format(replica))
+    conn = psycopg2.connect(dbname="vectordb", user="postgres", password="postgres", host="localhost",
+                            port=pf["port"])
     conn.autocommit = True
     cur = conn.cursor()
-    register_vector(conn)
-    
     cur.execute("CREATE EXTENSION IF NOT EXISTS vector;")
-    cur.execute("SET maintenance_work_mem = '1GB';")
+    register_vector(conn)
+
+    if pf["shared_buffers"]:
+        cur.execute("SHOW shared_buffers;")
+        sb = cur.fetchone()[0]
+        print(f"  shared_buffers = {sb}")
+        if sb != pf["shared_buffers"]:
+            raise SystemExit(f"shared_buffers é {sb}; esperado {pf['shared_buffers']}. Confirmar o contentor {pf['container']}.")
+    cur.execute("SET maintenance_work_mem = '{}';".format(pf["maintenance_work_mem"]))
+    cur.execute("SHOW maintenance_work_mem;")
+    mwm = cur.fetchone()[0]
+    print(f"  maintenance_work_mem na sessão = {mwm}")
+    if mwm != pf["maintenance_work_mem"]:
+        raise SystemExit(f"maintenance_work_mem na sessão é {mwm}; esperado {pf['maintenance_work_mem']}.")
     
     print("A carregar dados para a RAM...")
     base_vectors = np.load(DATA_FILE)[:TOTAL_VECTORS].astype(np.float32)
@@ -110,24 +148,27 @@ def run_optimization(metric: str):
     execute_values(cur, f"INSERT INTO {PG_TABLE} (id, embedding) VALUES %s", data_to_insert, page_size=10_000)
     
     # Criar o header do CSV
-    with open(cfg["csv_file"], "w", newline="") as f:
+    with open(csv_file, "w", newline="") as f:
         csv.writer(f).writerow(["DB", "Metric", "m", "ef_search", "Recall_10", "p50_ms", "Total_GB", "Anon_GB", "File_GB", "Shmem_GB"])
     
     query_sql = f"SELECT id FROM {PG_TABLE} ORDER BY embedding {cfg['query_op']} %s::vector LIMIT 10;"
     
-    for m in M_VALUES:
+    for m in m_list:
         print(f"\n=== m={m} | A construir índice HNSW ===")
         cur.execute("DROP INDEX IF EXISTS idx_optimize;")
+        del conn.notices[:]
         cur.execute(f"""
             CREATE INDEX idx_optimize ON {PG_TABLE} 
             USING hnsw (embedding {cfg['hnsw_ops']}) 
             WITH (m = {m}, ef_construction = {EF_CONSTRUCTION});
         """)
         print(f"  Índice pronto.")
+        for aviso in conn.notices:
+            print("  " + aviso.strip().replace("\n", " | "))
         
         cur.execute("SET enable_seqscan = off;")  # Forçar uso do índice
         
-        for ef_s in EF_SEARCH_VALUES:
+        for ef_s in ef_list:
             print(f"  -> ef_search={ef_s}")
             cur.execute(f"SET hnsw.ef_search = {ef_s};")
             
@@ -146,11 +187,11 @@ def run_optimization(metric: str):
             recall = calc_recall(results, gt)
             p50    = np.percentile(latencies, 50)
             
-            mem = medir_memoria(CONTAINER_NAME)
+            mem = medir_memoria(pf["container"])
             print(f"     Recall={recall:.2f}% | p50={p50:.2f}ms | total={mem['Total_GB']:.2f} GB "
                   f"(anon {mem['Anon_GB']:.2f}, file {mem['File_GB']:.2f}, shmem {mem['Shmem_GB']:.2f})")
             
-            with open(cfg["csv_file"], "a", newline="") as f:
+            with open(csv_file, "a", newline="") as f:
                 csv.writer(f).writerow([
                     "pgvector", cfg["label"], m, ef_s, 
                     round(recall, 2), round(p50, 2), round(mem["Total_GB"], 3), round(mem["Anon_GB"], 3), round(mem["File_GB"], 3), round(mem["Shmem_GB"], 3)
@@ -158,11 +199,17 @@ def run_optimization(metric: str):
     
     cur.close()
     conn.close()
-    print(f"\nFeito! Ficheiro: {cfg['csv_file']}")
+    print(f"\nFeito! Ficheiro: {csv_file}")
 
 
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description="Otimização pgvector")
     parser.add_argument("--metric", choices=["l2", "cosine"], required=True)
+    parser.add_argument("--m", type=int, nargs="+", choices=[16, 24, 32],
+                        help="só estes valores de m (por omissão, os três)")
+    parser.add_argument("--replica", type=int, help="número da réplica; escreve em <ficheiro>_rep<N>.csv")
+    parser.add_argument("--perfil", choices=list(PERFIS), default="omissao",
+                        help="afinado: contentor pgvector-tuned, com maintenance_work_mem = 2 GB")
+    parser.add_argument("--ef-search", type=int, nargs="+", help="só estes valores de ef_search")
     args = parser.parse_args()
-    run_optimization(args.metric)
+    run_optimization(args.metric, args.m, args.replica, args.perfil, args.ef_search)

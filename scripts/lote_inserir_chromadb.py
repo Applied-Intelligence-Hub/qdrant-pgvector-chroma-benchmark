@@ -9,11 +9,16 @@ O tamanho máximo de cada pedido é o que o servidor indica
 tamanho (coluna Pedido_efetivo). No fim faz-se uma consulta para garantir que a
 coleção já está pesquisável quando o tempo pára.
 
+O volume do ChromaDB é esvaziado no início (apaga todas as coleções da
+instância). Com --keep-volume o volume fica como está.
+
 Uso: python lote_inserir_chromadb.py --metric l2
 """
 import argparse, csv, gc, statistics, time
 import chromadb
 import numpy as np
+
+from volume_chromadb import esvaziar_volume
 
 DATA_FILE = "sift/subsets/sift_base_1000000.npy"
 TOTAL_VECTORS = 100_000
@@ -25,8 +30,10 @@ CFG = {"l2": ("l2", False, "resultados_batch_chromadb_L2.csv", "L2"),
        "cosine": ("cosine", True, "resultados_batch_chromadb_Cosine.csv", "Cosine")}
 
 
-def main(metric):
+def main(metric, keep_volume=False):
     space, normalizar, csv_file, label = CFG[metric]
+    if not keep_volume:
+        esvaziar_volume()
     vecs = np.load(DATA_FILE)[:TOTAL_VECTORS].astype(np.float32)
     if normalizar:
         n = np.linalg.norm(vecs, axis=1, keepdims=True); n[n == 0] = 1; vecs = vecs / n
@@ -78,4 +85,6 @@ def main(metric):
 
 if __name__ == "__main__":
     p = argparse.ArgumentParser(); p.add_argument("--metric", choices=["l2", "cosine"], required=True)
-    main(p.parse_args().metric)
+    p.add_argument("--keep-volume", action="store_true", help="Não esvaziar o volume no início (os ficheiros de coleções apagadas ficam no disco)")
+    args = p.parse_args()
+    main(args.metric, args.keep_volume)

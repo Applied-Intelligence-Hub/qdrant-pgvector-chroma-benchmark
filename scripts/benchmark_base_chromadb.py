@@ -12,6 +12,10 @@ construção não é separável (Index_Build_s fica vazio). O reinício do conte
 em cada réplica é necessário: sem ele, a memória das coleções apagadas não é
 libertada e o valor em repouso vai subindo.
 
+O volume do ChromaDB é esvaziado no início (apaga todas as coleções da
+instância), porque o servidor não remove do disco os ficheiros das coleções
+apagadas. Com --keep-volume o volume fica como está.
+
 Uso: python benchmark_base_chromadb.py --metric l2
 """
 import argparse
@@ -22,6 +26,8 @@ import time
 import chromadb
 import docker
 import numpy as np
+
+from volume_chromadb import esvaziar_volume
 
 CONTAINER_NAME = "chromadb"
 SCALES         = [100, 1_000, 10_000, 100_000, 1_000_000]
@@ -103,8 +109,10 @@ def calculate_recall(results, gt, k=10):
     return sum(len(set(results[i]) & set(gt[i][:k])) for i in range(len(results))) / (len(results) * k)
 
 
-def run_bench(metric):
+def run_bench(metric, keep_volume=False):
     cfg = METRIC_CONFIG[metric]
+    if not keep_volume:
+        esvaziar_volume()
     client = chromadb.HttpClient(host="localhost", port=8000)
     batch = client.get_max_batch_size()
     query_vecs = np.load(QUERY_FILE).astype(np.float32)
@@ -171,4 +179,6 @@ def run_bench(metric):
 if __name__ == "__main__":
     p = argparse.ArgumentParser()
     p.add_argument("--metric", choices=["l2", "cosine"], required=True)
-    run_bench(p.parse_args().metric)
+    p.add_argument("--keep-volume", action="store_true", help="Não esvaziar o volume no início (os ficheiros de coleções apagadas ficam no disco)")
+    args = p.parse_args()
+    run_bench(args.metric, args.keep_volume)

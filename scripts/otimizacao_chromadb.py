@@ -10,7 +10,15 @@ No ChromaDB 1.x o m e o ef_construction só se definem na criação da coleção
 ef_search muda-se com modify(configuration=...). Por isso é criada uma coleção
 por valor de m e o script confirma a configuração em vigor antes de cada medição.
 
+O volume do ChromaDB é esvaziado no início (apaga todas as coleções da
+instância). Com --keep-volume o volume fica como está.
+
+Com --m e --replica repete só os valores de m indicados (cada um com os três
+valores de ef_search) e escreve noutro ficheiro, com o sufixo _rep<N>, sem tocar
+no ficheiro da execução original. Usado para as réplicas (Secção 4.1.4).
+
 Uso: python otimizacao_chromadb.py --metric l2
+     python otimizacao_chromadb.py --metric l2 --m 24 --replica 1
 """
 import httpx
 import argparse
@@ -20,6 +28,8 @@ import time
 import csv
 import gc
 import docker
+
+from volume_chromadb import esvaziar_volume
 
 #Config
 CONTAINER_NAME   = "chromadb"
@@ -106,8 +116,12 @@ def restart_container_and_connect(docker_client, container_name: str, host="loca
     raise Exception("O ChromaDB demorou mais de 2 minutos a reiniciar.")
 
 # Main
-def run_optimization(metric: str):
+def run_optimization(metric: str, keep_volume: bool = False, m_values=None, replica=None):
     cfg          = METRIC_CONFIG[metric]
+    m_list = m_values or M_VALUES
+    csv_file = cfg["csv_file"] if replica is None else cfg["csv_file"].replace(".csv", "_rep{}.csv".format(replica))
+    if not keep_volume:
+        esvaziar_volume()
     docker_client = docker.from_env()
 
     print("A carregar dados para a RAM...")
@@ -124,11 +138,11 @@ def run_optimization(metric: str):
     queries_list = queries_arr.tolist()
     ids          = [str(i) for i in range(TOTAL_VECTORS)]
 
-    with open(cfg["csv_file"], "w", newline="") as f:
+    with open(csv_file, "w", newline="") as f:
         csv.writer(f).writerow(["DB", "Metric", "m", "ef_search", "Recall_10", "p50_ms", "Total_GB", "Anon_GB", "File_GB", "Shmem_GB"])
 
     client = None
-    for m in M_VALUES:
+    for m in m_list:
         print(f"\n=== m={m} | A construir indice HNSW ===")
         client = restart_container_and_connect(docker_client, CONTAINER_NAME)
         
@@ -193,7 +207,7 @@ def run_optimization(metric: str):
             print(f"     Recall={recall:.2f}% | p50={p50:.2f}ms | total={mem['Total_GB']:.2f} GB "
                   f"(anon {mem['Anon_GB']:.2f}, file {mem['File_GB']:.2f})")
 
-            with open(cfg["csv_file"], "a", newline="") as f:
+            with open(csv_file, "a", newline="") as f:
                 csv.writer(f).writerow([
                     "ChromaDB", cfg["label"], m, ef_s, 
                     round(recall, 2), round(p50, 2), round(mem["Total_GB"], 3), round(mem["Anon_GB"], 3), round(mem["File_GB"], 3), round(mem["Shmem_GB"], 3)
@@ -204,10 +218,14 @@ def run_optimization(metric: str):
                   "A alteração pode não ter tido efeito.")
         gc.collect()
 
-    print(f"\nFeito! Ficheiro: {cfg['csv_file']}")
+    print(f"\nFeito! Ficheiro: {csv_file}")
 
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description="Optimizar ChromaDB")
     parser.add_argument("--metric", choices=["l2", "cosine"], required=True)
+    parser.add_argument("--keep-volume", action="store_true", help="Não esvaziar o volume no início (os ficheiros de coleções apagadas ficam no disco)")
+    parser.add_argument("--m", type=int, nargs="+", choices=[16, 24, 32],
+                        help="só estes valores de m (por omissão, os três)")
+    parser.add_argument("--replica", type=int, help="número da réplica; escreve em <ficheiro>_rep<N>.csv")
     args = parser.parse_args()
-    run_optimization(args.metric)
+    run_optimization(args.metric, args.keep_volume, args.m, args.replica)

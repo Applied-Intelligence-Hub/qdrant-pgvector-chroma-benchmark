@@ -6,7 +6,12 @@ Para cada combinação mede o Recall@10 e o p50 em 1 000 consultas e a memória 
 contentor separada em memória do processo (anon), cache de ficheiros (file) e
 memória partilhada (shmem). Uma execução por configuração.
 
+Com --m e --replica repete só os valores de m indicados (cada um com os três
+valores de ef_search) e escreve noutro ficheiro, com o sufixo _rep<N>, sem tocar
+no ficheiro da execução original. Usado para as réplicas (Secção 4.1.4).
+
 Uso: python otimizacao_qdrant.py --metric l2
+     python otimizacao_qdrant.py --metric l2 --m 24 --replica 1
 """
 import argparse
 import numpy as np
@@ -76,8 +81,10 @@ def medir_memoria(container_name: str, amostras: int = 5, intervalo_s: float = 0
     return {"Total_GB": med(0), "Anon_GB": med(1), "File_GB": med(2), "Shmem_GB": med(3)}
 
 #Bench
-def run_optimization(metric: str):
+def run_optimization(metric: str, m_values=None, replica=None):
     cfg = METRIC_CONFIG[metric]
+    m_list = m_values or M_VALUES
+    csv_file = cfg["csv_file"] if replica is None else cfg["csv_file"].replace(".csv", "_rep{}.csv".format(replica))
     client = QdrantClient(host="localhost", port=6333, timeout=300)
 
     print("A carregar dados...")
@@ -91,10 +98,10 @@ def run_optimization(metric: str):
 
     ids = list(range(TOTAL_VECTORS))
 
-    with open(cfg["csv_file"], "w", newline="") as f:
+    with open(csv_file, "w", newline="") as f:
         csv.writer(f).writerow(["DB", "Metric", "m", "ef_search", "Recall_10", "p50_ms", "Total_GB", "Anon_GB", "File_GB", "Shmem_GB"])
 
-    for m in M_VALUES:
+    for m in m_list:
         print(f"\n=== m={m} ===")
         if client.collection_exists(COLLECTION_NAME):
             client.delete_collection(COLLECTION_NAME)
@@ -150,16 +157,19 @@ def run_optimization(metric: str):
             print(f"     Recall={recall:.2f}% | p50={p50:.2f}ms | total={mem['Total_GB']:.2f} GB "
                   f"(anon {mem['Anon_GB']:.2f}, file {mem['File_GB']:.2f})")
 
-            with open(cfg["csv_file"], "a", newline="") as f:
+            with open(csv_file, "a", newline="") as f:
                 csv.writer(f).writerow([
                     "Qdrant", cfg["label"], m, ef_s, 
                     round(recall, 2), round(p50, 2), round(mem["Total_GB"], 3), round(mem["Anon_GB"], 3), round(mem["File_GB"], 3), round(mem["Shmem_GB"], 3)
                 ])
 
-    print(f"\nBenchmark feito! Resultados em: {cfg['csv_file']}")
+    print(f"\nBenchmark feito! Resultados em: {csv_file}")
 
 if __name__ == "__main__":
     parser = argparse.ArgumentParser()
     parser.add_argument("--metric", choices=["l2", "cosine"], required=True)
+    parser.add_argument("--m", type=int, nargs="+", choices=[16, 24, 32],
+                        help="só estes valores de m (por omissão, os três)")
+    parser.add_argument("--replica", type=int, help="número da réplica; escreve em <ficheiro>_rep<N>.csv")
     args = parser.parse_args()
-    run_optimization(args.metric)
+    run_optimization(args.metric, args.m, args.replica)

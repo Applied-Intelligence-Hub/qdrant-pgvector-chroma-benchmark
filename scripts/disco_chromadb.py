@@ -2,8 +2,9 @@
 Consumo de disco do ChromaDB (1M vetores, m=16, ef_construction=200).
 
 Mede os ficheiros do volume /data do servidor: as pastas de segmento do índice
-(hnswlib), a base chroma.sqlite3 e, à parte, o WAL do SQLite. A instância tem de
-estar vazia antes de começar, para só serem medidos os ficheiros desta coleção.
+(hnswlib), a base chroma.sqlite3 e, à parte, o WAL do SQLite. O volume é esvaziado
+no início (apaga todas as coleções da instância), para só serem medidos os
+ficheiros desta coleção.
 
 Também escreve disk_chromadb_ficheiros_indice_<metrica>.csv com o tamanho de cada
 ficheiro do índice, que o gerar_figuras.py usa para separar vetores, grafo e ids.
@@ -18,6 +19,8 @@ import time
 
 import chromadb
 import numpy as np
+
+from volume_chromadb import esvaziar_volume
 
 p = argparse.ArgumentParser(); p.add_argument("--metric", choices=["l2", "cosine"], required=True)
 args = p.parse_args()
@@ -59,11 +62,12 @@ def esperar_disco_estavel(intervalo_s=10, tentativas=60):
     raise TimeoutError("O tamanho em disco não estabilizou.")
 
 
+esvaziar_volume()
 client = chromadb.HttpClient(host="localhost", port=8000)
 existentes = [c.name if hasattr(c, "name") else c for c in client.list_collections()]
 if existentes:
     raise SystemExit(f"A instância do ChromaDB não está vazia: {existentes}.\n"
-                     "Esvaziar o volume antes de medir (ver instruções).")
+                     "O volume não ficou vazio depois da limpeza.")
 
 vectors = np.load(DATA_FILE)[:TOTAL_VECTORS].astype(np.float32)
 if NORMALIZE:

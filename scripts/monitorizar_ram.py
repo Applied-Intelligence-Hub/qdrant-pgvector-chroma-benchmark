@@ -3,8 +3,10 @@ Regista a RAM de um contentor enquanto corre um comando.
 
 Reinicia o contentor, espera que o serviço responda, corre o comando de --cmd e
 lê o docker stats até ele terminar (uma leitura a cada ~3 s). Com --clean apaga
-antes o volume do contentor. Os nomes dos volumes em CONFIG são os que o Docker
-Compose cria a partir da pasta docker/ (confirmar com docker volume ls).
+antes o volume do contentor. No ChromaDB o volume é sempre apagado, através do
+volume_chromadb.py, porque o servidor não remove do disco os ficheiros das
+coleções apagadas. Os nomes dos volumes em CONFIG são os que o Docker Compose
+cria a partir da pasta docker/ (confirmar com docker volume ls).
 
 Uso:
   python3 scripts/monitorizar_ram.py --container qdrant --output ram_qdrant_l2.csv --clean \
@@ -15,6 +17,8 @@ import csv
 import subprocess
 import argparse
 import requests
+
+from volume_chromadb import esvaziar_volume
 
 parser = argparse.ArgumentParser()
 
@@ -89,7 +93,11 @@ subprocess.run(["docker","restart",args.container])
 # Limpar volume (opcional)
 
 
-if args.clean:
+if args.container == "chromadb":
+
+    esvaziar_volume()
+
+elif args.clean:
 
     print("A limpar volume Docker...")
 

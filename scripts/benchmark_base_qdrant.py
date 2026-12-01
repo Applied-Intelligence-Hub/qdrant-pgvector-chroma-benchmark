@@ -11,7 +11,21 @@ A indexação fica desligada durante o upload (indexing_threshold = 0) e é liga
 no fim com 1 KB, para o HNSW ser construído em todas as escalas. Com o valor por
 omissão (20 000 KB), o Qdrant faz pesquisa exaustiva até aos 100 000 vetores.
 
+Com --protocolo lote repete só a escala de 100 000 vetores com o protocolo do
+ensaio de inserção em lote (lote_inserir_qdrant.py): a coleção é criada com
+indexing_threshold = 1000 KB e o índice é construído durante o upload. Tudo o
+resto fica igual. Os resultados vão para results_qdrant_<metrica>_protocolo_lote.csv,
+sem tocar no ficheiro do benchmark de base.
+
+Com --cliente http repete só a escala de 1 000 000 vetores com as consultas
+(aquecimento incluído) feitas por pedidos HTTP diretos, como no
+diagnostico_qdrant.py, em vez do qdrant-client. A inserção e a indexação
+continuam a ser feitas pelo qdrant-client, para os tempos ficarem comparáveis.
+Os resultados vão para results_qdrant_<metrica>_http.csv.
+
 Uso: python benchmark_base_qdrant.py --metric l2
+     python benchmark_base_qdrant.py --metric l2 --protocolo lote
+     python benchmark_base_qdrant.py --metric l2 --cliente http
 """
 import argparse
 import csv
@@ -20,6 +34,7 @@ import time
 
 import docker
 import numpy as np
+import requests
 from qdrant_client import QdrantClient
 from qdrant_client.models import (CollectionStatus, Distance, HnswConfigDiff,
                                   OptimizersConfigDiff, SearchParams, VectorParams)
@@ -30,6 +45,10 @@ REPLICATES     = 10
 QUERY_FILE     = "sift/sift_query.npy"
 WARMUP_QUERIES = 50
 TIMEOUT_S      = 1800
+ESCALA_LOTE    = 100_000     # única escala repetida com --protocolo lote
+LIMIAR_LOTE_KB = 1000        # INDEXING_THRESHOLD_KB do lote_inserir_qdrant.py
+ESCALA_HTTP    = 1_000_000   # única escala repetida com --cliente http
+SEARCH_URL     = "http://localhost:6333/collections/sift_bench/points/search"
 
 METRIC_CONFIG = {
     "l2":     {"distance": Distance.EUCLID, "gt_dir": "sift/gt", "normalize": False,
@@ -118,14 +137,33 @@ def esperar_indexacao(client, n):
     raise TimeoutError("A indexação não terminou dentro do limite.")
 
 
-def run_bench(metric):
+def run_bench(metric, protocolo="base", cliente="qdrant-client"):
     cfg = METRIC_CONFIG[metric]
+    lote = protocolo == "lote"
+    http = cliente == "http"
+    if lote and http:
+        raise SystemExit("--protocolo lote e --cliente http são ensaios separados; usar um de cada vez.")
+    escalas = [ESCALA_LOTE] if lote else [ESCALA_HTTP] if http else SCALES
+    sufixo = "_protocolo_lote" if lote else "_http" if http else ""
+    results_file = cfg["results_file"].replace(".csv", sufixo + ".csv")
     client = QdrantClient(host="localhost", port=6333, timeout=300)
     query_vecs = np.load(QUERY_FILE).astype(np.float32)
     if cfg["normalize"]:
         query_vecs = normalize(query_vecs)
+    query_list = query_vecs.tolist()
+    sessao = requests.Session() if http else None
 
-    with open(cfg["results_file"], "w", newline="") as f:
+    def pesquisar(i):
+        if http:
+            r = sessao.post(SEARCH_URL, json={"vector": query_list[i], "limit": 10,
+                                              "params": {"hnsw_ef": 64}})
+            r.raise_for_status()
+            return [int(h["id"]) for h in r.json()["result"]]
+        hits = client.search("sift_bench", query_vector=query_vecs[i], limit=10,
+                             search_params=SearchParams(hnsw_ef=64))
+        return [int(h.id) for h in hits]
+
+    with open(results_file, "w", newline="") as f:
         writer = csv.writer(f)
         writer.writerow(["Replicate", "Scale", "Ingest_Time_s", "Index_Build_s", "Ready_Time_s",
                 "RAM_Baseline_GB", "RAM_Build_Peak_GB", "RAM_Query_Avg_GB",
@@ -133,7 +171,7 @@ def run_bench(metric):
         for r in range(1, REPLICATES + 1):
             print(f"\n=== RÉPLICA {r} ===")
             reiniciar_contentor(CONTAINER_NAME, lambda: client.get_collections() is not None)
-            for n in SCALES:
+            for n in escalas:
                 vecs = np.load(f"sift/subsets/sift_base_{n}.npy").astype(np.float32)
                 gt = np.load(f"{cfg['gt_dir']}/gt_{n}.npy")
                 if cfg["normalize"]:
@@ -148,28 +186,28 @@ def run_bench(metric):
                     collection_name="sift_bench",
                     vectors_config=VectorParams(size=128, distance=cfg["distance"]),
                     hnsw_config=HnswConfigDiff(m=16, ef_construct=200),
-                    optimizers_config=OptimizersConfigDiff(indexing_threshold=0))
+                    optimizers_config=OptimizersConfigDiff(
+                        indexing_threshold=LIMIAR_LOTE_KB if lote else 0))
 
                 monitor = DockerMonitor(CONTAINER_NAME); monitor.start()
                 t0 = time.perf_counter()
                 client.upload_collection("sift_bench", vectors=vecs, ids=list(range(n)), batch_size=1000)
                 t1 = time.perf_counter()
-                client.update_collection("sift_bench",
-                                         optimizer_config=OptimizersConfigDiff(indexing_threshold=1))
+                if not lote:
+                    client.update_collection("sift_bench",
+                                             optimizer_config=OptimizersConfigDiff(indexing_threshold=1))
                 esperar_indexacao(client, n)
                 t2 = time.perf_counter()
 
-                for q in query_vecs[:WARMUP_QUERIES]:
-                    client.search("sift_bench", query_vector=q, limit=10,
-                                  search_params=SearchParams(hnsw_ef=64))
+                for i in range(WARMUP_QUERIES):
+                    pesquisar(i)
                 monitor.fase = "consultas"
                 lat, res = [], []
-                for q in query_vecs:
+                for i in range(len(query_vecs)):
                     ta = time.perf_counter()
-                    hits = client.search("sift_bench", query_vector=q, limit=10,
-                                         search_params=SearchParams(hnsw_ef=64))
+                    ids = pesquisar(i)
                     lat.append(time.perf_counter() - ta)
-                    res.append([int(h.id) for h in hits])
+                    res.append(ids)
                 monitor.stop(); monitor.join()
 
                 pico, media = monitor.resultados(repouso)
@@ -183,10 +221,17 @@ def run_bench(metric):
                 f.flush()
                 print(f"  N={n}: ingestão {t1-t0:.1f}s + índice {t2-t1:.1f}s | p50={p50:.2f}ms "
                       f"QPS={qps:.0f} Recall={rec:.4f} | RAM pico +{pico:.2f} GB, consultas +{media:.2f} GB")
-    print("\nBenchmark concluído.")
+    if sessao:
+        sessao.close()
+    print(f"\nBenchmark concluído -> {results_file}")
 
 
 if __name__ == "__main__":
     p = argparse.ArgumentParser()
     p.add_argument("--metric", choices=["l2", "cosine"], required=True)
-    run_bench(p.parse_args().metric)
+    p.add_argument("--protocolo", choices=["base", "lote"], default="base",
+                   help="lote: só 100 000 vetores, com o indexing_threshold do ensaio de lote")
+    p.add_argument("--cliente", choices=["qdrant-client", "http"], default="qdrant-client",
+                   help="http: só 1 000 000 vetores, com as consultas por pedidos HTTP diretos")
+    args = p.parse_args()
+    run_bench(args.metric, args.protocolo, args.cliente)
