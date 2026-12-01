@@ -5,7 +5,7 @@
 ![Arquitetura experimental](docs/architecture_diagram.png)
 
 ## Visão geral
-Este repositório contém o código e os dados experimentais da dissertação de Mestrado **"Análise Comparativa de SGBDV: Benchmark Experimental entre Qdrant, pgvector e ChromaDB"** (Francisco Caneira, IP Santarém, 2026).
+Este repositório contém o código e os dados experimentais da dissertação de Mestrado **"Análise Comparativa de SGBDV: Benchmark Experimental entre Qdrant, pgvector e ChromaDB"** (Francisco Caneira, Universidade Politécnica de Santarém, 2026).
 
 Avalia o desempenho, a eficiência no uso de recursos (RAM e disco) e os *trade-offs* operacionais de três paradigmas de bases de dados vetoriais:
 1. **Motor vetorial nativo:** Qdrant 1.9.4 (`qdrant-client` 1.9.2)
@@ -17,7 +17,7 @@ Todos os ensaios usam o **dataset SIFT1M** (1 milhão de vetores de 128 dimensõ
 Cada valor da tese vem de um ficheiro CSV em `results/`, produzido por um script em `scripts/`.
 
 ## Principais resultados
-Resultados à escala de um milhão de vetores, para cada métrica (Tabelas 4.24 e 4.25 da tese). A negrito, o melhor valor de cada linha.
+Resultados à escala de um milhão de vetores, para cada métrica (Tabelas 4.35 e 4.36 da tese). A negrito, o melhor valor de cada linha.
 
 **Métrica L2**
 
@@ -53,12 +53,12 @@ Resultados à escala de um milhão de vetores, para cada métrica (Tabelas 4.24 
 | Arranque a frio: do arranque do contentor à primeira resposta (s) | 5,82 | 4,70 | **0,88** |
 | Arranque a frio: tempo adicional nas 1 000 consultas (s) | **0,02** | 5,12 | 10,85 |
 
-Medianas de 10 réplicas no *benchmark* de base (tempo até a coleção estar pronta, latência, *recall* e *throughput* sequencial) e no arranque a frio, e de 3 réplicas na inserção em lote e na concorrência; uma execução no perfil de RAM e no disco (no disco do Qdrant, três medições, apresentando-se a última). As linhas de latência vêm do *benchmark* de base; o ensaio de latência detalhada (5 réplicas, Secção 4.1.2) não está resumido aqui, porque o seu p95 mais alto no Qdrant reflete um comportamento da biblioteca `qdrant-client`, discutido na tese. MB e GB são unidades binárias (2^20 e 2^30 bytes), como na tese. A escolha da métrica não altera a ordenação dos motores em nenhuma linha.
+Medianas de 10 réplicas no *benchmark* de base (tempo até a coleção estar pronta, latência, *recall* e *throughput* sequencial) e no arranque a frio, e de 3 réplicas na inserção em lote e na concorrência; uma execução representativa no perfil de RAM e no disco (no disco do Qdrant, três medições, apresentando-se a última), cuja ordenação dos motores três réplicas adicionais confirmam (Tabelas 4.13 e 4.24 da tese). As linhas de latência vêm do *benchmark* de base; o ensaio de latência detalhada (5 réplicas, Secção 4.1.2) não está resumido aqui, porque o seu p95 mais alto no Qdrant reflete um comportamento da biblioteca `qdrant-client`, discutido na tese. MB e GB são unidades binárias (2^20 e 2^30 bytes), como na tese. A escolha da métrica não altera a ordenação dos motores em nenhuma linha.
 
-¹ O pgvector serve as consultas a partir da *cache* de ficheiros do sistema operativo, que esta medição exclui: o valor é a memória que o processo mantém, e não a de que precisa para servir as consultas.
+¹ O pgvector serve as consultas a partir da *cache* de ficheiros do sistema operativo, que esta medição só conta em parte: o valor é a memória que o processo mantém, e não a de que precisa para servir as consultas.
 
-* **Qdrant:** Tem o menor tempo de indexação, a menor latência, o maior *throughput* (cerca de 500 QPS em regime sequencial e 1 450 QPS sob concorrência) e o menor consumo de disco. O custo está na memória: o maior pico durante a indexação, que se mantém perto de 1,25 GiB depois dela. É também o motor mais lento a ficar disponível após um reinício, porque carrega o índice inteiro no arranque.
-* **pgvector:** É o motor mais rápido até 100 000 vetores, mas, a um milhão de vetores, tem a maior latência e o maior tempo de indexação. É o que menos memória mantém depois da indexação (cerca de 0,2 GiB) e o que responde primeiro após um reinício. Este valor de memória exclui a *cache* de ficheiros do sistema operativo, a partir da qual o pgvector serve as consultas (cerca de 1,3 GiB para a tabela e o índice). Foi avaliado com a configuração por omissão do PostgreSQL.
+* **Qdrant:** Tem o menor tempo de indexação, a menor latência, o maior *throughput* (cerca de 500 QPS em regime sequencial e 1 450 QPS sob concorrência) e o menor consumo de disco. O custo está na memória: o maior pico durante a indexação, que se mantém perto de 1,25 GiB depois dela. É também o motor mais lento a ficar disponível após um reinício, porque carrega o índice inteiro no arranque. Sob concorrência, o cliente de *benchmark* ocupa 1,6 a 1,9 dos 4 núcleos da máquina, pelo que o patamar do Qdrant subestima a capacidade do seu servidor (Secção 4.1.8).
+* **pgvector:** É o motor mais rápido até 100 000 vetores, mas, a um milhão de vetores, tem a maior latência e o maior tempo de indexação. É o que menos memória mantém depois da indexação (cerca de 0,2 GiB) e o que responde primeiro após um reinício. Este valor de memória só conta em parte a *cache* de ficheiros do sistema operativo, a partir da qual o pgvector serve as consultas (cerca de 1,3 GiB para a tabela e o índice). Estes resultados usam a configuração por omissão do PostgreSQL (`shared_buffers` de 128 MB). Numa análise de sensibilidade do *benchmark* de base a um milhão de vetores (Secção 4.1.9), com a memória dimensionada para os dados (`shared_buffers` de 2 GB), o p50 desceu de cerca de 4,4 ms para cerca de 1,5 ms (1,50 ms em L2 e 1,58 ms em Cosseno), abaixo da latência do Qdrant com o mesmo `ef_search`, mas com menor Recall@10, e o tempo de construção do índice desceu para cerca de metade; com o mesmo Recall@10, os dois motores ficam próximos. O custo é cerca de 2 GB de memória reservada para os `shared_buffers`.
 * **ChromaDB:** Fica entre os outros dois motores na maioria das dimensões, com o menor pico de memória durante a indexação, mas o Recall@10 mais baixo. A primeira consulta após um reinício demora cerca de 4 s, enquanto carrega o índice. Consultado por pedidos HTTP diretos, atinge o mesmo patamar de *throughput* que através da biblioteca cliente, pelo que o patamar vem do servidor.
 
 O Capítulo 4 e a matriz de decisão do Capítulo 5 da tese apresentam a análise completa, e a secção [Limitações e avisos](#limitações-e-avisos), mais abaixo, as condições em que estes resultados são válidos.
@@ -118,6 +118,13 @@ docker compose -f docker/pgvector-compose.yml up -d
 docker compose -f docker/chromadb-compose.yml up -d
 ```
 
+A análise de sensibilidade do pgvector (Passo 6) usa um quarto contentor, o `pgvector-tuned` (Apêndice A.2 da tese). Tem a mesma imagem e os mesmos limites do `pgvector`, responde na porta 5433, para os dois poderem coexistir, tem um volume próprio (`docker_pgvector_tuned_data`) e define `shared_buffers` de 2 GB, `effective_cache_size` de 6 GB e `maintenance_work_mem` de 2 GB. Inicia-o para esse passo e para-o durante os outros ensaios:
+
+```bash
+docker compose -f docker/pgvector-tuned-compose.yml up -d
+docker stop pgvector-tuned
+```
+
 O Docker Compose dá a cada volume o nome `<pasta>_<volume>`, a partir da pasta onde estão os ficheiros do Compose, por isso estes comandos criam os volumes `docker_qdrant_data`, `docker_pgvector_data` e `docker_chromadb_data`. São os nomes usados pelo `monitorizar_ram.py` e pelos comandos abaixo; se mudares os ficheiros do Compose para outra pasta, confirma os nomes com `docker volume ls`.
 
 Confirma que os serviços estão a correr e que os limites estão aplicados:
@@ -139,7 +146,7 @@ pip install --upgrade pip
 pip install -r requirements.txt
 ```
 
-Instala as bibliotecas cliente oficiais e as de análise (`qdrant-client`, `psycopg2`, `pgvector`, `chromadb`, `numpy`, `scipy`, `docker`, `tqdm`).
+Instala as bibliotecas cliente oficiais e as outras bibliotecas usadas pelos scripts (`qdrant-client`, `psycopg2`, `pgvector`, `chromadb`, `requests`, `httpx`, `numpy`, `scipy`, `docker`, `psutil`, `tqdm`).
 
 ### 4. Descarregar e preparar o dataset SIFT1M
 Descarrega o dataset do [corpus TEXMEX do INRIA](http://corpus-texmex.irisa.fr/) e prepara-o com quatro scripts, por esta ordem:
@@ -175,14 +182,16 @@ Os subconjuntos são determinísticos (os primeiros N vetores). O SIFT1M só inc
 
 Todos os ensaios são orquestrados em Python. Executa os scripts a partir da **raiz do repositório**. Cada script de ensaio aceita `--metric l2` ou `--metric cosine` e escreve os seus CSV na pasta atual; as versões finais desses ficheiros estão em `results/`.
 
-Não existe um orquestrador central: cada script é executado individualmente, para cada motor e métrica, pela ordem abaixo. Antes de cada ensaio, confirma que os motores contêm apenas o que o ensaio espera. Para esvaziar o ChromaDB (cujo servidor não apaga os ficheiros do índice das coleções removidas):
+Não existe um orquestrador central: cada script é executado individualmente, para cada motor e métrica, pela ordem abaixo. Antes de cada ensaio, confirma que os motores contêm apenas o que o ensaio espera.
+
+**Limpeza do volume do ChromaDB (passo fixo).** O servidor do ChromaDB não apaga os ficheiros do índice das coleções removidas, por isso os scripts do ChromaDB que criam coleções (`benchmark_base_chromadb.py`, `otimizacao_chromadb.py`, `lote_inserir_chromadb.py` e `disco_chromadb.py`) esvaziam o volume no início, através do `scripts/volume_chromadb.py`, e o `monitorizar_ram.py` esvazia-o sempre que o contentor é o `chromadb`. A limpeza apaga **todas** as coleções da instância, incluindo as `disk_test_<métrica>`. Os ensaios de latência, arranque a frio e concorrência, e o diagnóstico do pedido vazio do Passo 5, leem a coleção `disk_test_<métrica>`, por isso têm de ser executados logo a seguir ao script que a cria (o Passo 1 ou o `disco_chromadb.py`), sem nenhum dos scripts acima pelo meio. A opção `--keep-volume` (nos três primeiros) salta a limpeza. Para esvaziar o volume à mão:
 
 ```bash
-docker stop chromadb && docker run --rm -v docker_chromadb_data:/volume busybox sh -c "rm -rf /volume/*" && docker start chromadb
+python3 scripts/volume_chromadb.py
 ```
 
 ### Passo 1: Inserção dos dados e monitorização da RAM
-Insere o milhão de vetores em cada motor enquanto o `scripts/monitorizar_ram.py` regista a memória do contentor. O monitor reinicia o contentor, espera que o serviço responda, executa o script de inserção indicado em `--cmd` e lê o `docker stats` (cerca de 3 em 3 s) até ele terminar. A opção `--clean` esvazia antes o volume do contentor, para o registo partir de um estado limpo.
+Insere o milhão de vetores em cada motor enquanto o `scripts/monitorizar_ram.py` regista a memória do contentor. O monitor reinicia o contentor, espera que o serviço responda, executa o script de inserção indicado em `--cmd` e lê o `docker stats` (cerca de 3 em 3 s) até ele terminar. A opção `--clean` esvazia antes o volume do contentor, para o registo partir de um estado limpo (no ChromaDB, o volume é sempre esvaziado).
 
 ```bash
 sync; sudo sh -c 'echo 3 > /proc/sys/vm/drop_caches'
@@ -190,7 +199,9 @@ python3 scripts/monitorizar_ram.py --container qdrant --output ram_qdrant_l2.csv
         --cmd "python3 scripts/ram_inserir_qdrant.py --metric l2"
 ```
 
-Repete para o `pgvector` e o `chromadb`, e com `--metric cosine`. Os scripts de inserção criam também as coleções `disk_test_<métrica>`, usadas nos Passos 4, 7 e 8.
+Repete para o `pgvector` e o `chromadb`, e com `--metric cosine`. Os scripts de inserção criam também as coleções `disk_test_<métrica>`, usadas nos Passos 4 e 5.
+
+A tese apresenta uma execução representativa de cada combinação (Tabelas 4.11 e 4.12) e três réplicas adicionais (Tabela 4.13), registadas com `--output ram_<motor>_<métrica>_rep<N>.csv`.
 
 ### Passo 2: *Benchmark* de base
 10 réplicas em cinco escalas (de 100 a 1M vetores), com 10 000 consultas por escala, medindo o tempo de indexação, a latência (p50, p95, p99), o *throughput* (QPS), a RAM e o Recall@10. Cada réplica reinicia o contentor.
@@ -203,6 +214,18 @@ python3 scripts/benchmark_base_chromadb.py --metric l2
 
 No Qdrant, a indexação é desativada durante a inserção e ativada no fim com um limiar de 1 KB, para o índice HNSW ser construído em todas as escalas (com o limiar por omissão, de 20 000 KB, as coleções até 100 000 vetores são pesquisadas de forma exaustiva).
 
+Para comparar este protocolo com o do ensaio de inserção em lote (Passo 4), o `benchmark_base_qdrant.py` aceita `--protocolo lote`: repete só a escala de 100 000 vetores (10 réplicas) com o `indexing_threshold` de 1 000 KB, em que o índice é construído durante a inserção, e escreve `results_qdrant_<métrica>_protocolo_lote.csv`, sem alterar o ficheiro do *benchmark* de base.
+
+```bash
+python3 scripts/benchmark_base_qdrant.py --metric l2 --protocolo lote
+```
+
+Para separar o custo da biblioteca `qdrant-client`, a opção `--cliente http` repete só a escala de um milhão de vetores (10 réplicas), com as consultas, incluindo o aquecimento, feitas por pedidos HTTP diretos. A inserção e a indexação continuam a usar o `qdrant-client`, para os tempos ficarem comparáveis. Escreve `results_qdrant_<métrica>_http.csv` (linha "Qdrant (HTTP direto)" das Tabelas 4.1 e 4.2).
+
+```bash
+python3 scripts/benchmark_base_qdrant.py --metric l2 --cliente http
+```
+
 ### Passo 3: Otimização paramétrica
 Mapeia as superfícies de eficiência e encontra, sob uma restrição de latência, a configuração com maior *recall* para `m` ∈ {16, 24, 32} e `ef_search` ∈ {64, 128, 256} (mantendo `ef_construction=200`). Cada configuração é medida uma vez, com 1 000 consultas.
 
@@ -212,30 +235,78 @@ python3 scripts/otimizacao_pgvector.py --metric l2
 python3 scripts/otimizacao_chromadb.py --metric l2
 ```
 
+Para medir a variabilidade entre execuções, os valores de `m` das configurações selecionadas, e os das usadas na comparação com *recall* igualado, foram medidos mais três vezes (Tabela 4.16). A opção `--m` limita a execução aos valores de `m` indicados (cada um com os três valores de `ef_search`), reconstrói o índice e escreve `<ficheiro>_rep<N>.csv`, sem alterar o ficheiro original:
+
+```bash
+python3 scripts/otimizacao_qdrant.py --metric l2 --m 16 24 --replica 1
+```
+
+O `otimizacao_qdrant_memoria_apos_reinicio.py` e o `otimizacao_qdrant_memoria_sem_reinicio.py` repetem a otimização do Qdrant com as duas formas de ler a memória do contentor usadas em versões anteriores do script. A tese usa-os para explicar uma leitura de cerca de 8 GiB numa execução anterior (Secção 4.1.4); os seus resultados, e os dessa execução, estão em `results/optimization/leitura_8gib/`.
+
 ### Passo 4: Cenários complementares
 Cada script existe para os três motores (`qdrant`, `pgvector` e `chromadb`):
 
-* **Consumo de disco:** `python3 scripts/disco_qdrant.py --metric l2`. O `disco_chromadb.py` exige uma instância do ChromaDB vazia e regista também o tamanho de cada ficheiro do índice. O `disco_pgvector.py` tem de ser executado **depois** do Passo 1: recria as tabelas `disk_test_<métrica>` com identificadores a começar em 0, como nos ficheiros do *ground truth*.
+* **Consumo de disco:** `python3 scripts/disco_qdrant.py --metric l2`. O `disco_chromadb.py` esvazia o volume do ChromaDB antes de medir e regista também o tamanho de cada ficheiro do índice. O `disco_pgvector.py` tem de ser executado **depois** do Passo 1: recria as tabelas `disk_test_<métrica>` com identificadores a começar em 0, como nos ficheiros do *ground truth*. Para as réplicas (Tabela 4.24), cada script foi executado mais três vezes e os seus ficheiros renomeados para `disk_<motor>_<métrica>_rep<N>.csv` (no ChromaDB, também `disk_chromadb_ficheiros_indice_<métrica>_rep<N>.csv`).
 * **Latência detalhada:** `python3 scripts/latencia_qdrant.py --metric l2` (5 réplicas × 10 000 consultas).
 * **Inserção em lote:** `python3 scripts/lote_inserir_qdrant.py --metric l2` (100 000 vetores, lotes de 100 a 50 000, 3 réplicas).
 * **Arranque a frio vs. *cache* quente:** `python3 scripts/arranque_frio_qdrant.py --metric l2` (10 réplicas). No Qdrant, mantém apenas a coleção medida, porque o Qdrant carrega todas as coleções no arranque.
-* **Escalabilidade sob concorrência (1 a 32 processos cliente):** `python3 scripts/escalabilidade_qdrant.py --metric l2` (3 réplicas). O Qdrant é consultado por pedidos HTTP diretos, porque o `qdrant-client` 1.9.2 limitava o *throughput*; o `escalabilidade_chromadb_http.py` mede o ChromaDB da mesma forma.
+* **Escalabilidade sob concorrência (1 a 32 processos cliente):** `python3 scripts/escalabilidade_qdrant.py --metric l2` (3 réplicas). O Qdrant é consultado por pedidos HTTP diretos, porque o `qdrant-client` 1.9.2 limitava o *throughput*; o `escalabilidade_chromadb_http.py` mede o ChromaDB da mesma forma. Os scripts registam também, em cada nível, o tempo de CPU dos processos cliente e o uso de toda a máquina (`psutil`) e escrevem `resultados_concorrencia_<motor>_<métrica>_cpu.csv` (Tabela 4.29). O *throughput* da campanha principal (Tabelas 4.26 e 4.27) está nos ficheiros sem o sufixo `_cpu`, escritos pela versão anterior dos scripts, que não registava o CPU. O `escalabilidade_qdrant.py` regista ainda o número de segmentos da coleção antes e depois do ensaio, em `resultados_concorrencia_qdrant_<métrica>_<sufixo>_segmentos.txt`.
+
+**Cliente e servidor em núcleos separados (Tabela 4.30).** Para saber quanto de cada patamar se deve à partilha da máquina com o cliente, os níveis de 8, 16 e 32 processos foram repetidos com os contentores nos núcleos 2 e 3 e o cliente nos núcleos 0 e 1. No fim, devolve os 4 núcleos aos contentores:
+
+```bash
+docker update --cpuset-cpus 2,3 qdrant pgvector chromadb
+taskset -c 0,1 python3 scripts/escalabilidade_qdrant.py --metric l2 --niveis 8 16 32 --sufixo _isolado
+docker update --cpuset-cpus 0-3 qdrant pgvector chromadb
+```
+
+**Segmentos do Qdrant.** O número de segmentos de uma coleção do Qdrant não é fixado pelos scripts e variou entre criações com os mesmos dados (3 ou 4 a um milhão de vetores). Com 3 segmentos, o *throughput* concorrente em L2 foi cerca de 20% mais alto do que com 4. Confirma-o antes de comparar execuções:
+
+```bash
+curl -s http://localhost:6333/collections/disk_test_l2 | grep -o '"segments_count":[0-9]*'
+```
 
 ### Passo 5: Diagnósticos
 Os scripts de diagnóstico sustentam afirmações específicas da tese:
 
 ```bash
-python3 scripts/diagnostico_qdrant.py --metric l2        # qdrant-client vs. HTTP direto vs. tempo no servidor
-python3 scripts/diagnostico_pgvector.py --metric l2      # tempo no servidor do pgvector (EXPLAIN ANALYZE)
-python3 scripts/diagnostico_serializacao_pgvector.py     # tamanho e tempo de preparação dos vetores enviados pelo pgvector
-python3 scripts/diagnostico_concorrencia.py              # threads vs. processos, qdrant-client vs. HTTP
+python3 scripts/diagnostico_qdrant.py --metric l2                          # qdrant-client vs. HTTP direto vs. tempo no servidor (Tabela 4.8)
+python3 scripts/diagnostico_pgvector_servidor.py --metric l2 --perfil omissao  # latência no cliente vs. tempo no servidor do pgvector (Tabela 4.9)
+python3 scripts/diagnostico_pedido_vazio.py --motor chromadb --metric l2      # tempo no servidor estimado por um pedido vazio (Tabela 4.10)
+python3 scripts/diagnostico_serializacao_pgvector.py                        # tamanho e tempo de preparação dos vetores enviados pelo pgvector
+python3 scripts/diagnostico_concorrencia.py                                 # threads vs. processos, qdrant-client vs. HTTP (Tabela 4.25)
 ```
 
-### Passo 6: Análise estatística e figuras
-Depois de gerados os CSV, executa a análise estatística sobre os resultados do *benchmark* de base. Calcula as medianas das réplicas e compara os motores com o teste U de Mann-Whitney exato, com correção de Holm para comparações múltiplas, o delta de Cliff e o estimador de Hodges-Lehmann:
+O `diagnostico_pgvector_servidor.py` mede cada consulta uma só vez em cada passagem, depois de um reinício e do mesmo aquecimento da latência detalhada: latência no cliente, sem mais nada; `EXPLAIN (ANALYZE, BUFFERS)` com `track_io_timing`; e latência no cliente com a duração de cada instrução registada pelo PostgreSQL. Substitui o `diagnostico_pgvector.py`, mantido para referência, que corria o `EXPLAIN ANALYZE` logo a seguir à mesma consulta, quando as páginas de que ela precisava já estavam nos `shared_buffers`, e media, por isso, outro estado de *cache* (Secção 4.1.2).
+
+O `diagnostico_pedido_vazio.py` estima o tempo no servidor do ChromaDB, que não o devolve, pela diferença entre a latência de uma consulta e a de um pedido que não faz pesquisa (`/api/v2/heartbeat`), enviados alternadamente na mesma sessão. Executa-o também com `--motor qdrant` e `--motor pgvector`, em que o tempo no servidor é conhecido, para validar a estimativa.
+
+### Passo 6: Análise de sensibilidade do pgvector (Secção 4.1.9)
+Repete o *benchmark* de base do pgvector a um milhão de vetores com a memória dimensionada para os dados, no contentor `pgvector-tuned` (`--perfil afinado`, 10 réplicas). O perfil `controlo` volta a medir a configuração por omissão no mesmo período (10 réplicas), e os perfis `buffers` e `mwm` completam um desenho 2x2 em L2 (3 réplicas cada), que separa o efeito dos `shared_buffers` do efeito do `maintenance_work_mem`. Em todos os perfis, exceto o de omissão, o script confirma os parâmetros com `SHOW` e regista o aviso do pgvector quando o grafo HNSW deixa de caber no `maintenance_work_mem` (`results_pgvector_<métrica>_<perfil>_avisos.txt`).
 
 ```bash
-python3 scripts/analise_estatistica.py results/benchmark_base   # pasta com os seis results_*.csv
+docker compose -f docker/pgvector-tuned-compose.yml up -d
+python3 scripts/benchmark_base_pgvector.py --metric l2 --perfil afinado    # shared_buffers 2 GB, maintenance_work_mem 2 GB
+python3 scripts/benchmark_base_pgvector.py --metric l2 --perfil controlo   # configuração por omissão, medida de novo
+python3 scripts/benchmark_base_pgvector.py --metric l2 --perfil buffers    # shared_buffers 2 GB, maintenance_work_mem 1 GB (só L2)
+python3 scripts/benchmark_base_pgvector.py --metric l2 --perfil mwm        # shared_buffers 128 MB, maintenance_work_mem 2 GB (só L2)
+python3 scripts/diagnostico_pgvector_servidor.py --metric l2 --perfil afinado --construir
+python3 scripts/otimizacao_pgvector.py --metric l2 --perfil afinado --m 16 --ef-search 64 80 96 112 128 --replica 1
+```
+
+Executa o `afinado`, o `controlo` e o diagnóstico nas duas métricas. O último comando, executado três vezes por métrica (`--replica 1` a `3`; em Cosseno, `--ef-search 64 96 104 112`), procura o `ef_search` com que o pgvector chega ao Recall@10 do Qdrant, no protocolo da otimização paramétrica (Tabela 4.34).
+
+### Passo 7: Análise estatística e figuras
+Depois de gerados os CSV, executa a análise estatística sobre os resultados do *benchmark* de base. Calcula as medianas das réplicas e compara os motores com o teste U de Mann-Whitney exato, com correção de Holm para comparações múltiplas, o delta de Cliff e o estimador de Hodges-Lehmann. Os outros scripts de análise aplicam os mesmos testes, ou resumem as réplicas, nos ensaios complementares:
+
+```bash
+python3 scripts/analise_estatistica.py results/benchmark_base       # Tabelas 4.1, 4.2, 4.4 e 4.5
+python3 scripts/analise_protocolo_lote.py results/benchmark_base    # Tabela 4.3
+python3 scripts/analise_qdrant_http.py results/benchmark_base       # Qdrant por pedidos HTTP diretos (Tabelas 4.1 e 4.2)
+python3 scripts/analise_replicas.py results                         # réplicas da RAM, da otimização e do disco (Tabelas 4.13, 4.16 e 4.24)
+python3 scripts/analise_pgvector_afinado.py results/pgvector_sensitivity          # Secção 4.1.9 (Tabela 4.31)
+python3 scripts/analise_pgvector_2x2.py results/pgvector_sensitivity --metric l2   # Tabela 4.32
+python3 scripts/analise_otimizacao_pgvector_afinado.py --metric L2 --pasta results/pgvector_sensitivity   # Tabela 4.34 (também --metric Cosine)
 python3 scripts/gerar_figuras.py --dados results --saida figures
 ```
 
@@ -254,21 +325,23 @@ python3 scripts/gerar_figura_metricas.py
 Estas limitações são discutidas na Secção 5.6 da tese, e definem as condições em que os resultados acima são válidos.
 
 * **Âmbito da avaliação:** vetores de 128 dimensões (SIFT1M), até um milhão de vetores, um único servidor e cargas só de leitura. Os *embeddings* dos modelos de linguagem atuais têm entre 768 e 1 536 dimensões, onde o tamanho do índice, o custo das distâncias e o efeito da compressão mudam. Não foram avaliadas instalações distribuídas nem cargas mistas de leitura e escrita.
-* **pgvector com a configuração por omissão do PostgreSQL:** os `shared_buffers` são de 128 MB, por isso a tabela e o índice (cerca de 1,3 GiB a um milhão de vetores) não cabem na *cache* do PostgreSQL. Os resultados do pgvector (tempo de indexação, latência a um milhão de vetores e arranque a frio) valem para esta configuração e podem mudar com afinação.
-* **A latência inclui o cliente:** as latências são medidas no cliente Python e incluem a biblioteca cliente de cada motor e o transporte. O cliente de *benchmark* corre no mesmo servidor e partilha os 4 núcleos com os motores. O tempo no servidor foi medido no Qdrant e no pgvector (Secção 4.1.2), mas não no ChromaDB.
+* **pgvector com a configuração por omissão do PostgreSQL:** os `shared_buffers` são de 128 MB, por isso a tabela (558 MiB) e o índice HNSW (782 MiB) a um milhão de vetores não cabem na *cache* do PostgreSQL. Com a memória dimensionada para os dados, a latência do pgvector desceu 65% e o tempo de construção do índice para cerca de metade, à custa de cerca de 2 GB de memória reservada, mas isto só foi avaliado no *benchmark* de base a um milhão de vetores (Secção 4.1.9). Os resultados da concorrência, do arranque a frio, do perfil de RAM, do disco e da inserção em lote valem só para a configuração por omissão, e a análise não cobre escalas em que os dados deixem de caber em memória.
+* **A latência inclui o cliente:** as latências são medidas no cliente Python e incluem a biblioteca cliente de cada motor e o transporte. O cliente de *benchmark* corre no mesmo servidor e partilha os 4 núcleos com os motores; sob concorrência, o cliente do Qdrant ocupa cerca de 40% da máquina, pelo que o seu patamar subestima a capacidade do servidor. Com o cliente e os servidores em núcleos separados, a ordenação dos motores não mudou (Secção 4.1.8). O tempo no servidor foi medido no Qdrant e no pgvector e, no ChromaDB, apenas estimado por um pedido vazio, um método que excede o tempo medido no servidor do Qdrant e do pgvector em 0,23 a 0,34 ms (Secção 4.1.2).
 * **As bibliotecas cliente contam:** o `qdrant-client` 1.9.2 apresentou um nível de latência mais lento numa parte das consultas e limitou o *throughput* sob concorrência a pouco mais de metade do que o mesmo servidor atinge com pedidos HTTP diretos. Por isso, nos ensaios de concorrência, o Qdrant foi consultado por pedidos HTTP diretos, e o ChromaDB foi medido das duas formas.
-* **A memória exclui a *page cache*:** os valores de RAM vêm do `docker stats` e das estatísticas do *cgroup*, que excluem a *cache* de ficheiros do sistema operativo. Isto favorece o pgvector, que serve as consultas a partir dela.
-* **Execuções únicas:** o perfil de RAM, a otimização paramétrica e o consumo de disco são execuções únicas (no disco do Qdrant, três). As diferenças pequenas nestes ensaios, como escolhas da otimização separadas por 0,01 a 0,05 pontos percentuais de *recall*, devem ser lidas como indicativas.
+* **A memória só conta a *page cache* em parte:** os valores de RAM vêm do `docker stats` e das estatísticas do *cgroup*, que contam a *cache* de ficheiros do sistema operativo só em parte e de forma dependente da história da máquina: no diagnóstico do pgvector, as páginas continuaram em memória depois de um reinício do contentor, mas deixaram de ser contadas (Secção 4.1.9). Isto favorece o pgvector com a configuração por omissão, que serve as consultas a partir dessa *cache*, e impede comparar os totais de memória das suas duas configurações.
+* **Poucas réplicas em alguns ensaios:** cada configuração da otimização paramétrica foi medida uma vez, e só os valores de `m` selecionados foram replicados três vezes. O perfil de RAM e o disco têm uma execução representativa e três réplicas adicionais. As diferenças pequenas nestes ensaios, como escolhas da otimização separadas por 0,01 a 0,05 pontos percentuais de *recall*, devem ser lidas como indicativas.
+* **Segmentos das coleções do Qdrant:** o número de segmentos variou entre criações com os mesmos dados e parâmetros (3 ou 4 a um milhão de vetores) e altera o *throughput* concorrente em cerca de 20%; não foi registado na campanha principal. Os valores da concorrência foram reproduzidos com uma coleção de 4 segmentos.
 * **Versões dos motores:** o Qdrant 1.9.4 (de 2024) é mais antigo do que as versões avaliadas do pgvector (0.8.1) e do ChromaDB (1.5.5). Versões posteriores do Qdrant e do seu cliente podem ter um desempenho diferente.
-* **Duas campanhas:** os ensaios foram feitos em duas campanhas. Só a final (com o modo `performance` do processador e os protocolos corrigidos) está na tese e neste repositório.
+* **Duas campanhas:** os ensaios foram feitos em duas campanhas. Só a final (com o modo `performance` do processador e os protocolos corrigidos) está na tese e neste repositório. A única exceção é o registo de uma execução anterior da otimização do Qdrant, em `results/optimization/leitura_8gib/`, que a tese discute na Secção 4.1.4.
 
 ### Avisos para quem for reproduzir os ensaios
 Problemas encontrados ao longo dos ensaios, que afetam quem os repetir:
 
-* **O ChromaDB não apaga os ficheiros do índice das coleções removidas.** Acumulam-se no volume (chegaram a várias dezenas de gigabytes durante a tese) e alteram as medições de disco e de memória. Esvazia o volume antes de cada ensaio (ver *Como executar os ensaios*).
+* **O ChromaDB não apaga os ficheiros do índice das coleções removidas.** Acumulam-se no volume (chegaram a várias dezenas de gigabytes durante a tese) e alteram as medições de disco e de memória. Os scripts que criam coleções esvaziam o volume no início (ver *Como executar os ensaios*).
 * **O ChromaDB tem de ser reiniciado entre réplicas.** Sem reinício, a memória das coleções removidas não é libertada, e o valor em repouso vai subindo.
 * **O Qdrant só indexa segmentos maiores do que o `indexing_threshold`** (20 000 KB por omissão, cerca de 40 000 vetores por segmento). Sem o alterar, as coleções até 100 000 vetores são pesquisadas de forma exaustiva, sem HNSW. Os scripts baixam o limiar para o índice ser sempre construído.
 * **O Qdrant carrega todas as coleções no arranque.** No ensaio de arranque a frio, mantém só a coleção que estás a medir.
+* **O número de segmentos do Qdrant não é fixo.** Resulta da forma como o otimizador funde os segmentos durante a indexação e variou entre criações da mesma coleção (3 ou 4 a um milhão de vetores), com cerca de 20% de diferença no *throughput* concorrente. Regista o `segments_count` antes de comparar execuções (ver o Passo 4).
 * **O pgvector precisa da classe de operadores da métrica** (`vector_l2_ops` ou `vector_cosine_ops`); caso contrário, o PostgreSQL ignora o índice HNSW e faz uma pesquisa sequencial. Os scripts confirmam o plano da consulta antes de medir.
 * **No pgvector, os identificadores têm de começar em 0,** como nos ficheiros do *ground truth*. Corre o `disco_pgvector.py` depois dos scripts do perfil de RAM, que criam tabelas com identificadores a começar em 1.
 * **No pgvector, a preparação dos vetores no cliente conta:** os vetores normalizados (Cosseno) geram um texto 3,6 vezes maior do que os valores inteiros do SIFT (L2), o que explica a maior parte da ingestão mais lenta em Cosseno (Secção 4.1.5).
@@ -278,12 +351,12 @@ Problemas encontrados ao longo dos ensaios, que afetam quem os repetir:
 
 ## Estrutura do repositório
 
-* `docker/`: os ficheiros Docker Compose, que garantem a paridade de *hardware* (4 CPUs, 8 GiB de RAM).
+* `docker/`: os ficheiros Docker Compose, que garantem a paridade de *hardware* (4 CPUs, 8 GiB de RAM), incluindo o `pgvector-tuned-compose.yml`, usado só na análise de sensibilidade do pgvector.
 * `scripts/`: todos os scripts Python (preparação do dataset, inserção, *benchmarking*, monitorização, diagnósticos, análise e figuras).
-* `results/`: os CSV finais, numa pasta por ensaio (`benchmark_base`, `latency`, `ram_profiling`, `optimization`, `batch_insertion`, `cold_warm`, `disk`, `concurrency`). O ficheiro [`results/README.pt.md`](results/README.pt.md) explica cada coluna e a tabela ou figura da tese em que cada ficheiro é usado.
+* `results/`: os CSV finais, numa pasta por ensaio (`benchmark_base`, `latency`, `ram_profiling`, `optimization`, `batch_insertion`, `cold_warm`, `disk`, `concurrency`, `pgvector_sensitivity`). O ficheiro [`results/README.pt.md`](results/README.pt.md) explica cada coluna e a tabela ou figura da tese em que cada ficheiro é usado.
 * `figures/`: o código LaTeX das figuras do Capítulo 4, gerado a partir de `results/`.
 * `docs/`: as notas sobre a preparação do dataset e o diagrama da arquitetura.
 
 ## Citação
 Se usares os dados ou a metodologia deste *benchmark*, cita a tese original:
-> Caneira, F. D. M. M. (2026). *Análise Comparativa de SGBDV: Benchmark Experimental entre Qdrant, pgvector e ChromaDB.* IPSantarém.
+> Caneira, F. D. M. M. (2026). *Análise Comparativa de SGBDV: Benchmark Experimental entre Qdrant, pgvector e ChromaDB.* Dissertação de Mestrado, Universidade Politécnica de Santarém.
