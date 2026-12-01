@@ -1,0 +1,7 @@
+Motor,Metrica,N,Total_mediana_MiB,Total_min_MiB,Total_max_MiB,WAL_mediana_MiB,WAL_min_MiB,WAL_max_MiB
+qdrant,l2,3,385.26,385.07,385.75,96.0,96.0,96.0
+qdrant,cosine,3,470.59,463.17,471.3,96.0,96.0,96.0
+pgvector,l2,3,1361.73,1361.53,1361.74,1024.01,976.01,1024.01
+pgvector,cosine,3,1361.59,1361.5,1361.74,992.01,976.01,1008.01
+chromadb,l2,3,795.5,795.5,795.5,0.0,0.0,0.0
+chromadb,cosine,3,795.5,795.5,795.5,0.0,0.0,0.0
