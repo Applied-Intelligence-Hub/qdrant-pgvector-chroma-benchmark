@@ -1,0 +1,9 @@
+Metrica,Comparacao,Medida,Mediana_a_ms,Mediana_b_ms,Diferenca_pct,U,p,Cliff_delta,p_Holm
+l2,controlo vs pgvector_omissao,p50_ms,4.3599,4.34085,0.438854,60.0,0.481251,0.2,0.962502
+l2,controlo vs pgvector_omissao,p95_ms,5.168,5.14275,0.490982,59.0,0.528849,0.18,0.962502
+l2,pgvector_afinado vs controlo,p50_ms,1.50475,4.3599,-65.486594,0.0,1.1e-05,-1.0,8.7e-05
+l2,pgvector_afinado vs controlo,p95_ms,1.71135,5.168,-66.885642,0.0,1.1e-05,-1.0,8.7e-05
+cosine,controlo vs pgvector_omissao,p50_ms,4.4717,4.4399,0.716232,91.0,0.00105,0.82,0.0042
+cosine,controlo vs pgvector_omissao,p95_ms,5.29425,5.2564,0.720075,91.0,0.00105,0.82,0.0042
+cosine,pgvector_afinado vs controlo,p50_ms,1.585,4.4717,-64.554867,0.0,1.1e-05,-1.0,8.7e-05
+cosine,pgvector_afinado vs controlo,p95_ms,1.8031,5.29425,-65.942296,0.0,1.1e-05,-1.0,8.7e-05

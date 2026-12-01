@@ -1,0 +1,12 @@
+Réplica 1 | maintenance_work_mem na sessão = 1GB
+NOTICE:  hnsw graph no longer fits into maintenance_work_mem after 895603 tuples
+DETAIL:  Building will take significantly more time.
+HINT:  Increase maintenance_work_mem to speed up builds.
+Réplica 2 | maintenance_work_mem na sessão = 1GB
+NOTICE:  hnsw graph no longer fits into maintenance_work_mem after 895537 tuples
+DETAIL:  Building will take significantly more time.
+HINT:  Increase maintenance_work_mem to speed up builds.
+Réplica 3 | maintenance_work_mem na sessão = 1GB
+NOTICE:  hnsw graph no longer fits into maintenance_work_mem after 895617 tuples
+DETAIL:  Building will take significantly more time.
+HINT:  Increase maintenance_work_mem to speed up builds.

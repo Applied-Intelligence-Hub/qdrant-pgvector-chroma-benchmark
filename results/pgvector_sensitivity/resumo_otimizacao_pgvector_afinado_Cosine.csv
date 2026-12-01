@@ -1,0 +1,6 @@
+Motor,Metrica,m,ef_search,N,Recall_mediana,Recall_min,Recall_max,p50_mediana_ms,p50_min_ms,p50_max_ms
+pgvector_afinado,Cosine,16,64,3,97.41,97.39,97.43,1.65,1.65,1.66
+pgvector_afinado,Cosine,16,96,3,98.74,98.71,98.81,2.09,2.06,2.16
+pgvector_afinado,Cosine,16,104,3,98.97,98.97,98.99,2.19,2.17,2.2
+pgvector_afinado,Cosine,16,112,3,99.11,99.09,99.12,2.35,2.27,2.35
+qdrant,Cosine,16,64,3,98.52,98.52,98.61,1.99,1.98,2.0

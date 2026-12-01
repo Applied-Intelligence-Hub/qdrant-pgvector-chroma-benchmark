@@ -1,0 +1,7 @@
+Motor,Metrica,N,Pico_acrescimo_mediana_MiB,Pico_acrescimo_min_MiB,Pico_acrescimo_max_MiB,Fim_acrescimo_mediana_MiB,Fim_acrescimo_min_MiB,Fim_acrescimo_max_MiB,Duracao_mediana_s,Duracao_min_s,Duracao_max_s
+qdrant,l2,3,1433.5,1383.12,1438.89,1252.25,1221.33,1279.15,317.0,311.0,317.0
+qdrant,cosine,3,1433.39,1354.23,1438.35,1190.7,1180.15,1199.76,287.0,287.0,296.0
+pgvector,l2,3,1220.2,1220.19,1220.26,187.11,187.1,187.17,932.0,932.0,932.0
+pgvector,cosine,3,1222.99,1222.58,1223.52,190.32,190.19,190.33,995.0,995.0,995.0
+chromadb,l2,3,1041.9,1031.68,1046.02,1041.9,1031.68,1046.02,417.0,417.0,417.0
+chromadb,cosine,3,1037.78,1035.76,1053.75,1037.78,1035.76,1053.75,414.0,414.0,414.0

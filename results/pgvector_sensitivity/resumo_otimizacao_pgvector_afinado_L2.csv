@@ -1,0 +1,7 @@
+Motor,Metrica,m,ef_search,N,Recall_mediana,Recall_min,Recall_max,p50_mediana_ms,p50_min_ms,p50_max_ms
+pgvector_afinado,L2,16,64,3,97.48,97.47,97.53,1.57,1.55,1.59
+pgvector_afinado,L2,16,80,3,98.34,98.33,98.38,1.78,1.77,1.78
+pgvector_afinado,L2,16,96,3,98.83,98.8,98.84,1.98,1.98,1.98
+pgvector_afinado,L2,16,112,3,99.18,99.11,99.18,2.2,2.2,2.2
+pgvector_afinado,L2,16,128,3,99.39,99.32,99.39,2.39,2.38,2.39
+qdrant,L2,16,64,3,98.29,98.08,98.59,2.03,2.02,2.04

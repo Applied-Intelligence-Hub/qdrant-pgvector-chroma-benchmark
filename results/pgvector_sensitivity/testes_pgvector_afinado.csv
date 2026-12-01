@@ -1,0 +1,13 @@
+Metrica,Comparacao,Medida,N_afinado,N_outro,Mediana_afinado_ms,Min_afinado_ms,Max_afinado_ms,Mediana_outro_ms,Min_outro_ms,Max_outro_ms,Diferenca_ms,Diferenca_pct,U,p,Cliff_delta,Hodges_Lehmann_ms,p_Holm
+l2,pgvector_afinado vs pgvector_omissao,p50_ms,10,10,1.50475,1.4886,1.5135,4.34085,4.3168,4.3952,-2.8361,-65.33513,0.0,1.1e-05,-1.0,-2.83835,0.00013
+l2,pgvector_afinado vs pgvector_omissao,p95_ms,10,10,1.71135,1.6885,1.7415,5.14275,5.1158,5.2217,-3.4314,-66.723057,0.0,1.1e-05,-1.0,-3.43465,0.00013
+l2,pgvector_afinado vs qdrant,p50_ms,10,10,1.50475,1.4886,1.5135,2.0173,2.0042,2.0233,-0.51255,-25.407723,0.0,1.1e-05,-1.0,-0.5113,0.00013
+l2,pgvector_afinado vs qdrant,p95_ms,10,10,1.71135,1.6885,1.7415,2.25495,2.2383,2.274,-0.5436,-24.106965,0.0,1.1e-05,-1.0,-0.54525,0.00013
+l2,pgvector_afinado vs qdrant_http,p50_ms,10,10,1.50475,1.4886,1.5135,1.7951,1.7877,1.8138,-0.29035,-16.174586,0.0,1.1e-05,-1.0,-0.294,0.00013
+l2,pgvector_afinado vs qdrant_http,p95_ms,10,10,1.71135,1.6885,1.7415,1.9492,1.9421,1.9702,-0.23785,-12.202442,0.0,1.1e-05,-1.0,-0.24245,0.00013
+cosine,pgvector_afinado vs pgvector_omissao,p50_ms,10,10,1.585,1.5704,1.5957,4.4399,4.423,4.5288,-2.8549,-64.300998,0.0,1.1e-05,-1.0,-2.8572,0.00013
+cosine,pgvector_afinado vs pgvector_omissao,p95_ms,10,10,1.8031,1.7789,1.8259,5.2564,5.2219,5.3619,-3.4533,-65.697055,0.0,1.1e-05,-1.0,-3.4529,0.00013
+cosine,pgvector_afinado vs qdrant,p50_ms,10,10,1.585,1.5704,1.5957,1.9694,1.9668,1.9803,-0.3844,-19.518635,0.0,1.1e-05,-1.0,-0.3869,0.00013
+cosine,pgvector_afinado vs qdrant,p95_ms,10,10,1.8031,1.7789,1.8259,2.21085,2.1964,2.2241,-0.40775,-18.443133,0.0,1.1e-05,-1.0,-0.41105,0.00013
+cosine,pgvector_afinado vs qdrant_http,p50_ms,10,10,1.585,1.5704,1.5957,1.8215,1.8125,1.8257,-0.2365,-12.983805,0.0,1.1e-05,-1.0,-0.23745,0.00013
+cosine,pgvector_afinado vs qdrant_http,p95_ms,10,10,1.8031,1.7789,1.8259,1.9705,1.9649,1.977,-0.1674,-8.495306,0.0,1.1e-05,-1.0,-0.16695,0.00013

@@ -1,0 +1,29 @@
+Metrica,Medida,Efeito,Celula_a,Celula_b,N_a,N_b,Mediana_a,Mediana_b,Diferenca,Diferenca_pct,U,p,Cliff_delta,p_Holm
+l2,Index_Build_s,"maintenance_work_mem 1->2 GB, shared_buffers 128 MB",mwm,controlo,3,10,440.156,873.61165,-433.45565,-49.616514,0.0,0.006993,-1.0,0.027972
+l2,Index_Build_s,"maintenance_work_mem 1->2 GB, shared_buffers 2 GB",afinado,buffers,10,3,438.2441,518.5981,-80.354,-15.494465,0.0,0.006993,-1.0,0.027972
+l2,Index_Build_s,"shared_buffers 128 MB->2 GB, maintenance_work_mem 1 GB",buffers,controlo,3,10,518.5981,873.61165,-355.01355,-40.637456,0.0,0.006993,-1.0,0.027972
+l2,Index_Build_s,"shared_buffers 128 MB->2 GB, maintenance_work_mem 2 GB",afinado,mwm,10,3,438.2441,440.156,-1.9119,-0.434369,1.0,0.013986,-0.933333,0.027972
+l2,p50_ms,"maintenance_work_mem 1->2 GB, shared_buffers 128 MB",mwm,controlo,3,10,4.3501,4.3599,-0.0098,-0.224776,13.0,0.811189,-0.133333,1.0
+l2,p50_ms,"maintenance_work_mem 1->2 GB, shared_buffers 2 GB",afinado,buffers,10,3,1.50475,1.5026,0.00215,0.143085,19.0,0.573427,0.266667,1.0
+l2,p50_ms,"shared_buffers 128 MB->2 GB, maintenance_work_mem 1 GB",buffers,controlo,3,10,1.5026,4.3599,-2.8573,-65.535907,0.0,0.006993,-1.0,0.027972
+l2,p50_ms,"shared_buffers 128 MB->2 GB, maintenance_work_mem 2 GB",afinado,mwm,10,3,1.50475,4.3501,-2.84535,-65.408841,0.0,0.006993,-1.0,0.027972
+l2,p95_ms,"maintenance_work_mem 1->2 GB, shared_buffers 128 MB",mwm,controlo,3,10,5.1523,5.168,-0.0157,-0.303793,12.0,0.692308,-0.2,0.692308
+l2,p95_ms,"maintenance_work_mem 1->2 GB, shared_buffers 2 GB",afinado,buffers,10,3,1.71135,1.7024,0.00895,0.525728,22.0,0.286713,0.466667,0.573427
+l2,p95_ms,"shared_buffers 128 MB->2 GB, maintenance_work_mem 1 GB",buffers,controlo,3,10,1.7024,5.168,-3.4656,-67.058824,0.0,0.006993,-1.0,0.027972
+l2,p95_ms,"shared_buffers 128 MB->2 GB, maintenance_work_mem 2 GB",afinado,mwm,10,3,1.71135,5.1523,-3.44095,-66.784737,0.0,0.006993,-1.0,0.027972
+l2,QPS,"maintenance_work_mem 1->2 GB, shared_buffers 128 MB",mwm,controlo,3,10,240.52,239.915,0.605,0.252173,19.0,0.573427,0.266667,0.741259
+l2,QPS,"maintenance_work_mem 1->2 GB, shared_buffers 2 GB",afinado,buffers,10,3,684.605,686.35,-1.745,-0.254243,9.0,0.370629,-0.4,0.741259
+l2,QPS,"shared_buffers 128 MB->2 GB, maintenance_work_mem 1 GB",buffers,controlo,3,10,686.35,239.915,446.435,186.080487,30.0,0.006993,1.0,0.027972
+l2,QPS,"shared_buffers 128 MB->2 GB, maintenance_work_mem 2 GB",afinado,mwm,10,3,684.605,240.52,444.085,184.635373,30.0,0.006993,1.0,0.027972
+l2,RAM_Build_Peak_GB,"maintenance_work_mem 1->2 GB, shared_buffers 128 MB",mwm,controlo,3,10,2.1782,1.1852,0.993,83.783328,30.0,0.006993,1.0,0.027972
+l2,RAM_Build_Peak_GB,"maintenance_work_mem 1->2 GB, shared_buffers 2 GB",afinado,buffers,10,3,3.19595,2.4045,0.79145,32.915367,30.0,0.006993,1.0,0.027972
+l2,RAM_Build_Peak_GB,"shared_buffers 128 MB->2 GB, maintenance_work_mem 1 GB",buffers,controlo,3,10,2.4045,1.1852,1.2193,102.877152,30.0,0.006993,1.0,0.027972
+l2,RAM_Build_Peak_GB,"shared_buffers 128 MB->2 GB, maintenance_work_mem 2 GB",afinado,mwm,10,3,3.19595,2.1782,1.01775,46.72436,20.0,0.468531,0.333333,0.468531
+l2,RAM_Query_Avg_GB,"maintenance_work_mem 1->2 GB, shared_buffers 128 MB",mwm,controlo,3,10,0.1819,0.1819,0.0,0.0,16.0,0.937063,0.066667,0.937063
+l2,RAM_Query_Avg_GB,"maintenance_work_mem 1->2 GB, shared_buffers 2 GB",afinado,buffers,10,3,1.39865,1.406,-0.00735,-0.52276,3.0,0.048951,-0.8,0.146853
+l2,RAM_Query_Avg_GB,"shared_buffers 128 MB->2 GB, maintenance_work_mem 1 GB",buffers,controlo,3,10,1.406,0.1819,1.2241,672.952172,30.0,0.006993,1.0,0.027972
+l2,RAM_Query_Avg_GB,"shared_buffers 128 MB->2 GB, maintenance_work_mem 2 GB",afinado,mwm,10,3,1.39865,0.1819,1.21675,668.91149,20.0,0.468531,0.333333,0.937063
+l2,Recall@10,"maintenance_work_mem 1->2 GB, shared_buffers 128 MB",mwm,controlo,3,10,0.9773,0.9772,0.0001,0.010233,20.5,0.468531,0.366667,1.0
+l2,Recall@10,"maintenance_work_mem 1->2 GB, shared_buffers 2 GB",afinado,buffers,10,3,0.97725,0.9773,-5e-05,-0.005116,16.5,0.937063,0.1,1.0
+l2,Recall@10,"shared_buffers 128 MB->2 GB, maintenance_work_mem 1 GB",buffers,controlo,3,10,0.9773,0.9772,0.0001,0.010233,14.5,1.0,-0.033333,1.0
+l2,Recall@10,"shared_buffers 128 MB->2 GB, maintenance_work_mem 2 GB",afinado,mwm,10,3,0.97725,0.9773,-5e-05,-0.005116,12.5,0.811189,-0.166667,1.0

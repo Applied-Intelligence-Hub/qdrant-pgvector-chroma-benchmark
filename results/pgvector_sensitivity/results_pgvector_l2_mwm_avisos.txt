@@ -1,0 +1,6 @@
+Réplica 1 | maintenance_work_mem na sessão = 2GB
+(sem avisos no CREATE INDEX)
+Réplica 2 | maintenance_work_mem na sessão = 2GB
+(sem avisos no CREATE INDEX)
+Réplica 3 | maintenance_work_mem na sessão = 2GB
+(sem avisos no CREATE INDEX)
