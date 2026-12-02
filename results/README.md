@@ -92,6 +92,7 @@ The server time of ChromaDB in Table 4.10 is the median of `Pesquisa_ms` minus t
 |---|---|---|
 | `ram_<engine>_<metric>.csv` | `monitorizar_ram.py` with `ram_inserir_<engine>.py` | Figure 4.3, Tables 4.11 and 4.12; synthesis Tables 4.35 and 4.36 |
 | `ram_<engine>_<metric>_rep<N>.csv` | The same, three additional replicas | Table 4.13 |
+| `ram_qdrant_l2_execucao_inicial.csv` | `monitorizar_ram.py` with `ram_inserir_qdrant.py` | First run of Qdrant in L2 (peak increase of 1.29 GiB), mentioned in Section 4.1.3 |
 | `replicas_ram.csv` | `analise_replicas.py` | Table 4.13 |
 
 Columns: `Tempo_Segundos` (time since the start of the recording, s) and `RAM_MB` (container memory as reported by `docker stats`, i.e. total memory minus inactive file cache, MB). The first row is the idle value; increases in the thesis are relative to it.
@@ -187,6 +188,7 @@ The synthesis tables report "container start to first answer" as the median, ove
 | `disk_<engine>_<metric>.csv` | `disco_<engine>.py` | Tables 4.22 and 4.23, Figures 4.7 and 4.8; synthesis Tables 4.35 and 4.36 |
 | `disk_chromadb_ficheiros_indice_<metric>.csv` | `disco_chromadb.py` | Split of the ChromaDB index in Figures 4.7 and 4.8 |
 | `disk_*_rep<N>.csv` | The same, three additional replicas | Table 4.24 |
+| `disk_qdrant_<metric>_medicao1.csv`, `disk_qdrant_<metric>_medicao2.csv` | `disco_qdrant.py` | First two measurements of Qdrant, before the final one; variation of the total in Section 4.1.7 (384.8 to 385.8 MiB in L2 and 463 to 471 MiB in Cosine) |
 | `replicas_disco.csv` | `analise_replicas.py` | Table 4.24 |
 
 All sizes in MiB.
@@ -196,6 +198,8 @@ All sizes in MiB.
 | Qdrant | `Segments_MB` (segment folders), `Vetores_RocksDB_MB` (vectors, in the compressed RocksDB store), `Grafo_HNSW_MB` (HNSW graph), `Restante_segmentos_MB`, `WAL_MB`, `Outros_MB`, `Total_MB`, `Total_sem_WAL_MB`, `Vetores_brutos_MB` (raw size of the vectors, 488 MiB), `Rácio_compressão`, `Espera_indexacao_s` (time waited until the index was complete, before measuring, s) |
 | ChromaDB | `Indice_HNSW_MB` (hnswlib index folders), `SQLite_MB`, `WAL_MB` (SQLite write-ahead log), `Outros_MB`, `Total_MB`, `Total_sem_WAL_MB`, `Vetores_brutos_MB` |
 | pgvector | `Tabela_MB`, `HNSW_MB`, `Chave_primaria_MB`, `TOAST_MB`, `Outros_MB`, `Total_MB` (from `pg_total_relation_size`), `WAL_cluster_MB` (WAL of the whole cluster, not included in the total) |
+
+The `disk_qdrant_<metric>_medicao1.csv` files were produced by an earlier version of `disco_qdrant.py` and lack the breakdown columns (`Vetores_RocksDB_MB`, `Grafo_HNSW_MB`, `Restante_segmentos_MB` and `Rácio_compressão`).
 
 `disk_chromadb_ficheiros_indice_*.csv` lists the size in bytes (`Bytes`) of each hnswlib file (`Ficheiro`): `data_level0.bin`, `link_lists.bin`, `length.bin`, `header.bin` and `index_metadata.pickle`.
 
@@ -213,10 +217,11 @@ All sizes in MiB.
 | `resultados_concorrencia_<engine>_<metric>_cpu.csv` | `escalabilidade_<engine>.py` (also `chromadb_http`) | Table 4.29 (CPU usage); throughput within 2% of the main campaign (Qdrant in Cosine: 3.8%) |
 | `resultados_concorrencia_<engine>_<metric>_isolado.csv` | `escalabilidade_<engine>.py --niveis 8 16 32 --sufixo _isolado`, with the client on cores 0 and 1 (`taskset`) and the containers on cores 2 and 3 | Table 4.30 |
 | `resultados_concorrencia_qdrant_<metric>_<suffix>_segmentos.txt` | `escalabilidade_qdrant.py` | Number of segments of the Qdrant collection before and after the run (4 in all three files) |
+| `resultados_concorrencia_qdrant_l2_cpu_3segmentos.csv` | `escalabilidade_qdrant.py` | Qdrant collection recreated with 3 segments (590 and 1,737 QPS with 1 and 32 processes), Section 4.1.8 |
 
 **`resultados_concorrencia_*.csv`** — one row per replica (3) and number of client processes (1, 2, 4, 8, 16, 24, 32; in the `_isolado` files, 8, 16 and 32): `Replica`, `Processos`, `QPS` (throughput, queries/s), `p50_ms`, `p95_ms`, `p99_ms` (latency percentiles, ms), `Repeticoes` (queries repeated after a connection error) and `Falhas` (queries that failed after 3 attempts). The `_cpu` and `_isolado` files add the CPU usage during the 10,000 measured queries of each level (`psutil`): `Cliente_nucleos` (CPU time of the client processes divided by the duration of the level, in cores), `Cliente_pct_maquina` (the same as a percentage of the 4 cores), `Host_CPU_media_pct` (use of the whole machine, %), `Host_nucleo_max_pct` (mean, over the level, of the busiest core in each reading, %), `Servidor_nucleos_aprox` (machine minus client, in cores; includes the operating system and Docker) and `Amostras_CPU` (number of readings, about one per second).
 
-At the time of the main campaign, the Qdrant collection had an unrecorded number of segments; a recreated collection with 3 segments reached about 20% more throughput in L2 (Section 4.1.8). The CPU and separate-core results of Qdrant use collections with 4 segments, like the one that reproduced the main campaign.
+At the time of the main campaign, the Qdrant collection had an unrecorded number of segments; a recreated collection with 3 segments reached about 20% more throughput in L2 (Section 4.1.8; `resultados_concorrencia_qdrant_l2_cpu_3segmentos.csv`). The number of segments of that collection was checked after the run and has no `_segmentos.txt` file. The CPU and separate-core results of Qdrant use collections with 4 segments, like the one that reproduced the main campaign.
 
 **`diagnostico_concorrencia.csv`** — one row per load mode and number of clients (L2, one replica, 5,000 queries): `Motor`, `Cliente` (client library or `http`), `Geracao_carga` (`threads` or `processos`), `Clientes`, `QPS`, `p50_ms`, `p95_ms`, `Repeticoes`, `Falhas`, `Pct_repetidas`, `Pct_falhadas`.
 

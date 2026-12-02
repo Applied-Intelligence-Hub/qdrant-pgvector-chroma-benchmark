@@ -92,6 +92,7 @@ O tempo no servidor do ChromaDB na Tabela 4.10 é a mediana de `Pesquisa_ms` men
 |---|---|---|
 | `ram_<motor>_<métrica>.csv` | `monitorizar_ram.py` com `ram_inserir_<motor>.py` | Figura 4.3, Tabelas 4.11 e 4.12; Tabelas de síntese 4.35 e 4.36 |
 | `ram_<motor>_<métrica>_rep<N>.csv` | O mesmo, três réplicas adicionais | Tabela 4.13 |
+| `ram_qdrant_l2_execucao_inicial.csv` | `monitorizar_ram.py` com `ram_inserir_qdrant.py` | Primeira execução do Qdrant em L2 (acréscimo máximo de 1,29 GiB), citada na Secção 4.1.3 |
 | `replicas_ram.csv` | `analise_replicas.py` | Tabela 4.13 |
 
 Colunas: `Tempo_Segundos` (tempo desde o início do registo, s) e `RAM_MB` (memória do contentor indicada pelo `docker stats`, ou seja, a memória total menos a *cache* de ficheiros inativa, MB). A primeira linha é o valor em repouso; os acréscimos indicados na tese são calculados em relação a ela.
@@ -187,6 +188,7 @@ Nas Tabelas de síntese, o "arranque do contentor até à primeira resposta" é 
 | `disk_<motor>_<métrica>.csv` | `disco_<motor>.py` | Tabelas 4.22 e 4.23, Figuras 4.7 e 4.8; Tabelas de síntese 4.35 e 4.36 |
 | `disk_chromadb_ficheiros_indice_<métrica>.csv` | `disco_chromadb.py` | Divisão do índice do ChromaDB nas Figuras 4.7 e 4.8 |
 | `disk_*_rep<N>.csv` | O mesmo, três réplicas adicionais | Tabela 4.24 |
+| `disk_qdrant_<métrica>_medicao1.csv`, `disk_qdrant_<métrica>_medicao2.csv` | `disco_qdrant.py` | Duas primeiras medições do Qdrant, antes da medição final; variação do total na Secção 4.1.7 (384,8 a 385,8 MiB em L2 e 463 a 471 MiB em Cosseno) |
 | `replicas_disco.csv` | `analise_replicas.py` | Tabela 4.24 |
 
 Todos os tamanhos em MiB.
@@ -196,6 +198,8 @@ Todos os tamanhos em MiB.
 | Qdrant | `Segments_MB` (pastas de segmento), `Vetores_RocksDB_MB` (vetores, na base RocksDB comprimida), `Grafo_HNSW_MB` (grafo HNSW), `Restante_segmentos_MB`, `WAL_MB`, `Outros_MB`, `Total_MB`, `Total_sem_WAL_MB`, `Vetores_brutos_MB` (tamanho dos vetores em bruto, 488 MiB), `Rácio_compressão`, `Espera_indexacao_s` (tempo de espera até o índice estar completo, antes de medir, s) |
 | ChromaDB | `Indice_HNSW_MB` (pastas do índice do hnswlib), `SQLite_MB`, `WAL_MB` (registo de escrita do SQLite), `Outros_MB`, `Total_MB`, `Total_sem_WAL_MB`, `Vetores_brutos_MB` |
 | pgvector | `Tabela_MB`, `HNSW_MB`, `Chave_primaria_MB`, `TOAST_MB`, `Outros_MB`, `Total_MB` (obtido com `pg_total_relation_size`), `WAL_cluster_MB` (WAL de todo o *cluster*, não incluído no total) |
+
+Os ficheiros `disk_qdrant_<métrica>_medicao1.csv` foram produzidos por uma versão anterior do `disco_qdrant.py` e não têm as colunas da decomposição (`Vetores_RocksDB_MB`, `Grafo_HNSW_MB`, `Restante_segmentos_MB` e `Rácio_compressão`).
 
 O `disk_chromadb_ficheiros_indice_*.csv` indica o tamanho em bytes (`Bytes`) de cada ficheiro do hnswlib (`Ficheiro`): `data_level0.bin`, `link_lists.bin`, `length.bin`, `header.bin` e `index_metadata.pickle`.
 
@@ -213,10 +217,11 @@ O `disk_chromadb_ficheiros_indice_*.csv` indica o tamanho em bytes (`Bytes`) de 
 | `resultados_concorrencia_<motor>_<métrica>_cpu.csv` | `escalabilidade_<motor>.py` (também `chromadb_http`) | Tabela 4.29 (uso de CPU); *throughput* a menos de 2% da campanha principal (Qdrant em Cosseno: 3,8%) |
 | `resultados_concorrencia_<motor>_<métrica>_isolado.csv` | `escalabilidade_<motor>.py --niveis 8 16 32 --sufixo _isolado`, com o cliente nos núcleos 0 e 1 (`taskset`) e os contentores nos núcleos 2 e 3 | Tabela 4.30 |
 | `resultados_concorrencia_qdrant_<métrica>_<sufixo>_segmentos.txt` | `escalabilidade_qdrant.py` | Número de segmentos da coleção do Qdrant antes e depois do ensaio (4 nos três ficheiros) |
+| `resultados_concorrencia_qdrant_l2_cpu_3segmentos.csv` | `escalabilidade_qdrant.py` | Coleção do Qdrant recriada com 3 segmentos (590 e 1 737 QPS com 1 e 32 processos), Secção 4.1.8 |
 
 **`resultados_concorrencia_*.csv`** — uma linha por réplica (3) e número de processos cliente (1, 2, 4, 8, 16, 24, 32; nos ficheiros `_isolado`, 8, 16 e 32): `Replica`, `Processos`, `QPS` (*throughput*, consultas/s), `p50_ms`, `p95_ms`, `p99_ms` (percentis da latência, ms), `Repeticoes` (consultas repetidas depois de um erro de ligação) e `Falhas` (consultas que falharam depois de 3 tentativas). Os ficheiros `_cpu` e `_isolado` acrescentam o uso de CPU durante as 10 000 consultas medidas de cada nível (`psutil`): `Cliente_nucleos` (tempo de CPU dos processos cliente a dividir pela duração do nível, em núcleos), `Cliente_pct_maquina` (o mesmo em percentagem dos 4 núcleos), `Host_CPU_media_pct` (uso de toda a máquina, %), `Host_nucleo_max_pct` (média, ao longo do nível, do núcleo mais carregado em cada leitura, %), `Servidor_nucleos_aprox` (máquina menos cliente, em núcleos; inclui o sistema operativo e o Docker) e `Amostras_CPU` (número de leituras, cerca de uma por segundo).
 
-Na campanha principal, o número de segmentos da coleção do Qdrant não foi registado; uma coleção recriada com 3 segmentos atingiu cerca de mais 20% de *throughput* em L2 (Secção 4.1.8). Os resultados do Qdrant com CPU e com núcleos separados usam coleções com 4 segmentos, como a que reproduziu a campanha principal.
+Na campanha principal, o número de segmentos da coleção do Qdrant não foi registado; uma coleção recriada com 3 segmentos atingiu cerca de mais 20% de *throughput* em L2 (Secção 4.1.8; `resultados_concorrencia_qdrant_l2_cpu_3segmentos.csv`). O número de segmentos dessa coleção foi verificado depois do ensaio e não tem ficheiro `_segmentos.txt`. Os resultados do Qdrant com CPU e com núcleos separados usam coleções com 4 segmentos, como a que reproduziu a campanha principal.
 
 **`diagnostico_concorrencia.csv`** — uma linha por modo de geração da carga e número de clientes (L2, uma réplica, 5 000 consultas): `Motor`, `Cliente` (biblioteca cliente ou `http`), `Geracao_carga` (`threads` ou `processos`), `Clientes`, `QPS`, `p50_ms`, `p95_ms`, `Repeticoes`, `Falhas`, `Pct_repetidas`, `Pct_falhadas`.
 

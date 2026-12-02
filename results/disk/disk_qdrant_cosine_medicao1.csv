@@ -1,0 +1,2 @@
+DB,Metric,Segments_MB,WAL_MB,Outros_MB,Total_MB,Total_sem_WAL_MB,Vetores_brutos_MB,Espera_indexacao_s
+Qdrant,COSINE,464.05,96.0,0.01,560.06,464.06,488.28,225
