@@ -66,6 +66,8 @@ Column names use MB and GB, as written by the scripts; they are binary units (2^
 |---|---|---|
 | `latencias_<engine>_<metric>.csv` | `latencia_<engine>.py` | Figures 4.1 and 4.2 |
 | `latencias_<engine>_<metric>_resumo.csv` | `latencia_<engine>.py` | Tables 4.6 and 4.7 |
+| `latencias_qdrant_<metric>_keepalive.csv`, `latencias_qdrant_<metric>_keepalive_resumo.csv` | `latencia_qdrant.py --keepalive` | Row "Cliente qdrant-client com keep-alive" in Table 4.8: the client reuses connections (`limits=httpx.Limits(max_keepalive_connections=20)`) |
+| `latencias_qdrant_<metric>_controlo.csv`, `latencias_qdrant_<metric>_controlo_resumo.csv` | `latencia_qdrant.py --sufixo _controlo` | Control of the keep-alive test: the default client measured again in the same session (Section 4.1.2) |
 | `diagnostico_qdrant_<metric>.csv` | `diagnostico_qdrant.py` | Table 4.8 |
 | `diagnostico_pgvector_<metric>.csv` | `diagnostico_pgvector.py` | Original diagnostic, replaced by the next one (kept for reference) |
 | `diagnostico_pgvector_servidor_<metric>_<profile>.csv` | `diagnostico_pgvector_servidor.py` | Table 4.9 (`omissao`); Table 4.33 (`omissao` and `afinado`) |
@@ -74,7 +76,7 @@ Column names use MB and GB, as written by the scripts; they are binary units (2^
 
 | File | Columns |
 |---|---|
-| `latencias_*.csv` | `Replica` (1–5), `Query_ID` (0–9,999), `Latency_ms` (latency of each query, measured in the client) |
+| `latencias_*.csv` | `Replica` (1–5), `Query_ID` (1–10,000), `Latency_ms` (latency of each query, measured in the client) |
 | `latencias_*_resumo.csv` | `Motor`, `Metrica`, `Replica`, percentiles `p10` to `p99_9` and `Max` (ms), `Skewness` and `Kurtosis` of the distribution of each replica |
 | `diagnostico_qdrant_*.csv` | `Replica`, `Query_ID`, `Cliente_ms` (latency of a direct HTTP request, in the client), `Servidor_ms` (search time reported by Qdrant in the response) |
 | `diagnostico_pgvector_<metric>.csv` | `Consulta` (query number), `Cliente_ms` (latency in the client), `Planeamento_ms` and `Execucao_ms` (planning and execution time in PostgreSQL, from `EXPLAIN ANALYZE`) |

@@ -66,6 +66,8 @@ Os nomes das colunas usam MB e GB, como os scripts os escrevem; são unidades bi
 |---|---|---|
 | `latencias_<motor>_<métrica>.csv` | `latencia_<motor>.py` | Figuras 4.1 e 4.2 |
 | `latencias_<motor>_<métrica>_resumo.csv` | `latencia_<motor>.py` | Tabelas 4.6 e 4.7 |
+| `latencias_qdrant_<métrica>_keepalive.csv`, `latencias_qdrant_<métrica>_keepalive_resumo.csv` | `latencia_qdrant.py --keepalive` | Linha "Cliente qdrant-client com keep-alive" da Tabela 4.8: o cliente reutiliza as ligações (`limits=httpx.Limits(max_keepalive_connections=20)`) |
+| `latencias_qdrant_<métrica>_controlo.csv`, `latencias_qdrant_<métrica>_controlo_resumo.csv` | `latencia_qdrant.py --sufixo _controlo` | Controlo do teste do *keep-alive*: o cliente por omissão medido de novo na mesma sessão (Secção 4.1.2) |
 | `diagnostico_qdrant_<métrica>.csv` | `diagnostico_qdrant.py` | Tabela 4.8 |
 | `diagnostico_pgvector_<métrica>.csv` | `diagnostico_pgvector.py` | Diagnóstico original, substituído pelo seguinte (mantido para referência) |
 | `diagnostico_pgvector_servidor_<métrica>_<perfil>.csv` | `diagnostico_pgvector_servidor.py` | Tabela 4.9 (`omissao`); Tabela 4.33 (`omissao` e `afinado`) |
@@ -74,7 +76,7 @@ Os nomes das colunas usam MB e GB, como os scripts os escrevem; são unidades bi
 
 | Ficheiro | Colunas |
 |---|---|
-| `latencias_*.csv` | `Replica` (1–5), `Query_ID` (0–9 999), `Latency_ms` (latência de cada consulta, medida no cliente) |
+| `latencias_*.csv` | `Replica` (1–5), `Query_ID` (1–10 000), `Latency_ms` (latência de cada consulta, medida no cliente) |
 | `latencias_*_resumo.csv` | `Motor`, `Metrica`, `Replica`, os percentis de `p10` a `p99_9` e o `Max` (ms), e a `Skewness` (assimetria) e a `Kurtosis` (curtose) da distribuição de cada réplica |
 | `diagnostico_qdrant_*.csv` | `Replica`, `Query_ID`, `Cliente_ms` (latência de um pedido HTTP direto, no cliente), `Servidor_ms` (tempo de pesquisa indicado pelo Qdrant na resposta) |
 | `diagnostico_pgvector_<métrica>.csv` | `Consulta` (número da consulta), `Cliente_ms` (latência no cliente), `Planeamento_ms` e `Execucao_ms` (tempo de planeamento e de execução no PostgreSQL, obtido com `EXPLAIN ANALYZE`) |
