@@ -275,6 +275,7 @@ python3 scripts/diagnostico_pgvector_servidor.py --metric l2 --perfil omissao  #
 python3 scripts/diagnostico_pedido_vazio.py --motor chromadb --metric l2      # tempo no servidor estimado por um pedido vazio (Tabela 4.10)
 python3 scripts/diagnostico_serializacao_pgvector.py                        # tamanho e tempo de preparação dos vetores enviados pelo pgvector
 python3 scripts/diagnostico_concorrencia.py                                 # threads vs. processos, qdrant-client vs. HTTP (Tabela 4.25)
+python3 scripts/diagnostico_concorrencia.py --keepalive                     # Qdrant: qdrant-client com e sem keep-alive vs. HTTP (Secção 4.1.8)
 ```
 
 O `diagnostico_pgvector_servidor.py` mede cada consulta uma só vez em cada passagem, depois de um reinício e do mesmo aquecimento da latência detalhada: latência no cliente, sem mais nada; `EXPLAIN (ANALYZE, BUFFERS)` com `track_io_timing`; e latência no cliente com a duração de cada instrução registada pelo PostgreSQL. Substitui o `diagnostico_pgvector.py`, mantido para referência, que corria o `EXPLAIN ANALYZE` logo a seguir à mesma consulta, quando as páginas de que ela precisava já estavam nos `shared_buffers`, e media, por isso, outro estado de *cache* (Secção 4.1.2).

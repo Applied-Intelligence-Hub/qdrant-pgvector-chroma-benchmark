@@ -273,6 +273,7 @@ python3 scripts/diagnostico_pgvector_servidor.py --metric l2 --perfil omissao  #
 python3 scripts/diagnostico_pedido_vazio.py --motor chromadb --metric l2      # server time estimated from an empty request (Table 4.10)
 python3 scripts/diagnostico_serializacao_pgvector.py                        # size and preparation time of the vectors sent by pgvector
 python3 scripts/diagnostico_concorrencia.py                                 # threads vs. processes, qdrant-client vs. HTTP (Table 4.25)
+python3 scripts/diagnostico_concorrencia.py --keepalive                     # Qdrant: qdrant-client with and without keep-alive vs. HTTP (Section 4.1.8)
 ```
 
 `diagnostico_pgvector_servidor.py` measures each query once per pass, after a restart and the same warm-up as the detailed latency experiment: client latency alone, `EXPLAIN (ANALYZE, BUFFERS)` with `track_io_timing`, and client latency with the statement duration logged by PostgreSQL. It replaces `diagnostico_pgvector.py`, kept for reference, which ran `EXPLAIN ANALYZE` right after the same query, when the pages it needed were already in `shared_buffers`, and therefore measured a different cache state (Section 4.1.2).

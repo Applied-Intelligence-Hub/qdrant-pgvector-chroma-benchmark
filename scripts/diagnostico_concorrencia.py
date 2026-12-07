@@ -13,7 +13,16 @@ Uma consulta que falhe é repetida até 3 vezes com uma ligação nova.
 
 Saída: diagnostico_concorrencia.csv
 Uso:   python diagnostico_concorrencia.py
+
+Com --keepalive, corre só o Qdrant, em processos, em três modos:
+  1. qdrant-client na configuração por omissão (controlo: sem keep-alive em localhost);
+  2. qdrant-client com limits=httpx.Limits(max_keepalive_connections=20);
+  3. pedidos HTTP diretos (requests.Session).
+Regista também as ligações TCP ao porto 6333 em TIME-WAIT no fim de cada nível.
+Saída: diagnostico_concorrencia_keepalive.csv (não substitui o ficheiro acima)
+Uso:   python diagnostico_concorrencia.py --keepalive
 """
+import argparse
 import csv
 import multiprocessing as mp
 import subprocess
@@ -22,6 +31,7 @@ import time
 from concurrent.futures import ProcessPoolExecutor, ThreadPoolExecutor
 
 import chromadb
+import httpx
 import numpy as np
 import requests
 from qdrant_client import QdrantClient
@@ -45,13 +55,16 @@ WARMUP = np.asarray(_base[np.sort(_idx)], dtype=np.float32).tolist()
 def criar(cliente):
     if cliente == "qdrant-client":
         return QdrantClient(host="localhost", port=6333, timeout=120)
+    if cliente == "qdrant-client-keepalive":
+        return QdrantClient(host="localhost", port=6333, timeout=120,
+                            limits=httpx.Limits(max_keepalive_connections=20))
     if cliente == "http":
         return requests.Session()
     return chromadb.HttpClient(host="localhost", port=8000).get_collection(COLLECTION)
 
 
 def consultar(cliente, c, v):
-    if cliente == "qdrant-client":
+    if cliente.startswith("qdrant-client"):
         c.search(collection_name=COLLECTION, query_vector=v, limit=10,
                  search_params=SearchParams(hnsw_ef=EF_SEARCH))
     elif cliente == "http":
@@ -153,14 +166,36 @@ def chroma_pronto():
     return c.get_collection(COLLECTION).count() == 1_000_000
 
 
-MODOS = [("Qdrant", "qdrant-client", "processos", "qdrant", qdrant_pronto),
-         ("Qdrant", "http", "processos", "qdrant", qdrant_pronto),
-         ("ChromaDB", "chromadb", "threads", "chromadb", chroma_pronto),
-         ("ChromaDB", "chromadb", "processos", "chromadb", chroma_pronto)]
+def time_wait():
+    """Ligações TCP ao porto 6333 em TIME-WAIT (None se o ss não estiver disponível)."""
+    try:
+        r = subprocess.run(["ss", "-Htan", "state", "time-wait", "( dport = :6333 )"],
+                           capture_output=True, text=True, check=True)
+        return len([l for l in r.stdout.splitlines() if l.strip()])
+    except Exception:
+        return None
 
+
+ap = argparse.ArgumentParser()
+ap.add_argument("--keepalive", action="store_true",
+                help="só o Qdrant: biblioteca por omissão, biblioteca com keep-alive e HTTP direto")
+KEEPALIVE = ap.parse_args().keepalive
+
+if KEEPALIVE:
+    CSV_FILE = "diagnostico_concorrencia_keepalive.csv"
+    MODOS = [("Qdrant", "qdrant-client", "processos", "qdrant", qdrant_pronto),
+             ("Qdrant", "qdrant-client-keepalive", "processos", "qdrant", qdrant_pronto),
+             ("Qdrant", "http", "processos", "qdrant", qdrant_pronto)]
+else:
+    MODOS = [("Qdrant", "qdrant-client", "processos", "qdrant", qdrant_pronto),
+             ("Qdrant", "http", "processos", "qdrant", qdrant_pronto),
+             ("ChromaDB", "chromadb", "threads", "chromadb", chroma_pronto),
+             ("ChromaDB", "chromadb", "processos", "chromadb", chroma_pronto)]
+
+CAB = ["Motor", "Cliente", "Geracao_carga", "Clientes", "QPS",
+       "p50_ms", "p95_ms", "Repeticoes", "Falhas", "Pct_repetidas", "Pct_falhadas"]
 with open(CSV_FILE, "w", newline="") as f:
-    csv.writer(f).writerow(["Motor", "Cliente", "Geracao_carga", "Clientes", "QPS",
-                            "p50_ms", "p95_ms", "Repeticoes", "Falhas", "Pct_repetidas", "Pct_falhadas"])
+    csv.writer(f).writerow(CAB + (["TIME_WAIT_fim"] if KEEPALIVE else []))
 
 for motor, cliente, geracao, container, pronto in MODOS:
     reiniciar(container, pronto)
@@ -174,10 +209,13 @@ for motor, cliente, geracao, container, pronto in MODOS:
         qps = len(lat) / total
         p50, p95 = (np.percentile(lat, [50, 95]) if len(lat) else (float("nan"), float("nan")))
         pct_rep, pct_fal = 100 * consultas_rep / len(res), 100 * fal / len(res)
+        tw = time_wait() if KEEPALIVE else None
         print(f"  {n:2d} clientes: {qps:7.1f} QPS | p50 {p50:6.2f} ms | p95 {p95:6.2f} ms | "
-              f"repetidas {pct_rep:5.1f}% | falhadas {pct_fal:5.1f}%", flush=True)
+              f"repetidas {pct_rep:5.1f}% | falhadas {pct_fal:5.1f}%"
+              + (f" | TIME-WAIT {tw}" if KEEPALIVE else ""), flush=True)
+        linha = [motor, cliente, geracao, n, round(qps, 2), round(p50, 4), round(p95, 4),
+                 rep, fal, round(pct_rep, 2), round(pct_fal, 2)]
         with open(CSV_FILE, "a", newline="") as f:
-            csv.writer(f).writerow([motor, cliente, geracao, n, round(qps, 2), round(p50, 4), round(p95, 4),
-                                    rep, fal, round(pct_rep, 2), round(pct_fal, 2)])
+            csv.writer(f).writerow(linha + ([tw] if KEEPALIVE else []))
 
 print(f"\nFeito -> {CSV_FILE}")

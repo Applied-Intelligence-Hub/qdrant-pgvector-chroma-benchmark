@@ -216,6 +216,7 @@ The `disk_qdrant_<metric>_medicao1.csv` files were produced by an earlier versio
 | `resultados_concorrencia_<engine>_<metric>.csv` | `escalabilidade_<engine>.py` (main campaign, before the CPU columns were added) | Tables 4.26 and 4.27, Figures 4.9 and 4.10; synthesis Tables 4.35 and 4.36 |
 | `resultados_concorrencia_chromadb_http_<metric>.csv` | `escalabilidade_chromadb_http.py` (main campaign) | Table 4.28 |
 | `diagnostico_concorrencia.csv` | `diagnostico_concorrencia.py` | Table 4.25 |
+| `diagnostico_concorrencia_keepalive.csv` | `diagnostico_concorrencia.py --keepalive` | Text of Section 4.1.8 (qdrant-client with and without keep-alive) |
 | `resultados_concorrencia_<engine>_<metric>_cpu.csv` | `escalabilidade_<engine>.py` (also `chromadb_http`) | Table 4.29 (CPU usage); throughput within 2% of the main campaign (Qdrant in Cosine: 3.8%) |
 | `resultados_concorrencia_<engine>_<metric>_isolado.csv` | `escalabilidade_<engine>.py --niveis 8 16 32 --sufixo _isolado`, with the client on cores 0 and 1 (`taskset`) and the containers on cores 2 and 3 | Table 4.30 |
 | `resultados_concorrencia_qdrant_<metric>_<suffix>_segmentos.txt` | `escalabilidade_qdrant.py` | Number of segments of the Qdrant collection before and after the run (4 in all three files) |
@@ -226,6 +227,8 @@ The `disk_qdrant_<metric>_medicao1.csv` files were produced by an earlier versio
 At the time of the main campaign, the Qdrant collection had an unrecorded number of segments; a recreated collection with 3 segments reached about 20% more throughput in L2 (Section 4.1.8; `resultados_concorrencia_qdrant_l2_cpu_3segmentos.csv`). The number of segments of that collection was checked after the run and has no `_segmentos.txt` file. The CPU and separate-core results of Qdrant use collections with 4 segments, like the one that reproduced the main campaign.
 
 **`diagnostico_concorrencia.csv`** — one row per load mode and number of clients (L2, one replica, 5,000 queries): `Motor`, `Cliente` (client library or `http`), `Geracao_carga` (`threads` or `processos`), `Clientes`, `QPS`, `p50_ms`, `p95_ms`, `Repeticoes`, `Falhas`, `Pct_repetidas`, `Pct_falhadas`.
+
+**`diagnostico_concorrencia_keepalive.csv`** — the same columns, Qdrant only, with three modes run in the same session: `qdrant-client` (default configuration, which disables keep-alive for `localhost`), `qdrant-client-keepalive` (`limits=httpx.Limits(max_keepalive_connections=20)`) and `http`. Adds `TIME_WAIT_fim`: TCP connections to port 6333 in TIME-WAIT at the end of each level. The count includes connections left by the previous mode that have not yet expired (TIME-WAIT lasts 60 s on Linux), so in `qdrant-client-keepalive` it falls from level to level instead of rising.
 
 ---
 

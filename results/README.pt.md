@@ -216,6 +216,7 @@ O `disk_chromadb_ficheiros_indice_*.csv` indica o tamanho em bytes (`Bytes`) de 
 | `resultados_concorrencia_<motor>_<métrica>.csv` | `escalabilidade_<motor>.py` (campanha principal, antes de as colunas do CPU serem acrescentadas) | Tabelas 4.26 e 4.27, Figuras 4.9 e 4.10; Tabelas de síntese 4.35 e 4.36 |
 | `resultados_concorrencia_chromadb_http_<métrica>.csv` | `escalabilidade_chromadb_http.py` (campanha principal) | Tabela 4.28 |
 | `diagnostico_concorrencia.csv` | `diagnostico_concorrencia.py` | Tabela 4.25 |
+| `diagnostico_concorrencia_keepalive.csv` | `diagnostico_concorrencia.py --keepalive` | Texto da Secção 4.1.8 (qdrant-client com e sem keep-alive) |
 | `resultados_concorrencia_<motor>_<métrica>_cpu.csv` | `escalabilidade_<motor>.py` (também `chromadb_http`) | Tabela 4.29 (uso de CPU); *throughput* a menos de 2% da campanha principal (Qdrant em Cosseno: 3,8%) |
 | `resultados_concorrencia_<motor>_<métrica>_isolado.csv` | `escalabilidade_<motor>.py --niveis 8 16 32 --sufixo _isolado`, com o cliente nos núcleos 0 e 1 (`taskset`) e os contentores nos núcleos 2 e 3 | Tabela 4.30 |
 | `resultados_concorrencia_qdrant_<métrica>_<sufixo>_segmentos.txt` | `escalabilidade_qdrant.py` | Número de segmentos da coleção do Qdrant antes e depois do ensaio (4 nos três ficheiros) |
@@ -226,6 +227,8 @@ O `disk_chromadb_ficheiros_indice_*.csv` indica o tamanho em bytes (`Bytes`) de 
 Na campanha principal, o número de segmentos da coleção do Qdrant não foi registado; uma coleção recriada com 3 segmentos atingiu cerca de mais 20% de *throughput* em L2 (Secção 4.1.8; `resultados_concorrencia_qdrant_l2_cpu_3segmentos.csv`). O número de segmentos dessa coleção foi verificado depois do ensaio e não tem ficheiro `_segmentos.txt`. Os resultados do Qdrant com CPU e com núcleos separados usam coleções com 4 segmentos, como a que reproduziu a campanha principal.
 
 **`diagnostico_concorrencia.csv`** — uma linha por modo de geração da carga e número de clientes (L2, uma réplica, 5 000 consultas): `Motor`, `Cliente` (biblioteca cliente ou `http`), `Geracao_carga` (`threads` ou `processos`), `Clientes`, `QPS`, `p50_ms`, `p95_ms`, `Repeticoes`, `Falhas`, `Pct_repetidas`, `Pct_falhadas`.
+
+**`diagnostico_concorrencia_keepalive.csv`** — as mesmas colunas, só com o Qdrant, em três modos corridos na mesma sessão: `qdrant-client` (configuração por omissão, que desliga o keep-alive para `localhost`), `qdrant-client-keepalive` (`limits=httpx.Limits(max_keepalive_connections=20)`) e `http`. Acrescenta `TIME_WAIT_fim`: ligações TCP ao porto 6333 em TIME-WAIT no fim de cada nível. A contagem inclui as ligações deixadas pelo modo anterior que ainda não expiraram (o TIME-WAIT dura 60 s no Linux), pelo que, no `qdrant-client-keepalive`, desce de nível para nível em vez de subir.
 
 ---
 

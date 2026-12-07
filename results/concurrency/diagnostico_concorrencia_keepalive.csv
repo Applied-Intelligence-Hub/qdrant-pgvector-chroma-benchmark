@@ -1,0 +1,16 @@
+Motor,Cliente,Geracao_carga,Clientes,QPS,p50_ms,p95_ms,Repeticoes,Falhas,Pct_repetidas,Pct_falhadas,TIME_WAIT_fim
+Qdrant,qdrant-client,processos,1,489.14,2.0042,2.2156,0,0,0.0,0.0,10465
+Qdrant,qdrant-client,processos,2,788.67,2.4742,3.064,0,0,0.0,0.0,19070
+Qdrant,qdrant-client,processos,4,705.55,5.444,8.966,0,0,0.0,0.0,26642
+Qdrant,qdrant-client,processos,8,593.51,13.0077,19.3895,0,0,0.0,0.0,33514
+Qdrant,qdrant-client,processos,16,605.24,25.0888,41.7274,0,0,0.0,0.0,39942
+Qdrant,qdrant-client-keepalive,processos,1,532.82,1.8503,2.039,0,0,0.0,0.0,38159
+Qdrant,qdrant-client-keepalive,processos,2,849.02,2.2479,2.9853,0,0,0.0,0.0,33625
+Qdrant,qdrant-client-keepalive,processos,4,1112.88,3.3955,5.0747,0,0,0.0,0.0,29916
+Qdrant,qdrant-client-keepalive,processos,8,1274.05,5.9547,9.5283,0,0,0.0,0.0,26232
+Qdrant,qdrant-client-keepalive,processos,16,1348.55,11.4433,16.6657,0,0,0.0,0.0,21589
+Qdrant,http,processos,1,548.31,1.8068,1.9702,0,0,0.0,0.0,3128
+Qdrant,http,processos,2,885.72,2.1876,2.8703,0,0,0.0,0.0,72
+Qdrant,http,processos,4,1163.46,3.2659,4.8894,0,0,0.0,0.0,80
+Qdrant,http,processos,8,1332.72,5.7329,8.9412,0,0,0.0,0.0,94
+Qdrant,http,processos,16,1415.93,10.9037,15.8547,0,0,0.0,0.0,126
