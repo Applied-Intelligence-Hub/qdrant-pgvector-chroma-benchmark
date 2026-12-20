@@ -17,10 +17,12 @@ Os nomes das colunas usam MB e GB, como os scripts os escrevem; são unidades bi
 | `results_<motor>_<métrica>.csv` | `benchmark_base_<motor>.py` | Origem das medianas e dos testes abaixo |
 | `results_qdrant_<métrica>_protocolo_lote.csv` | `benchmark_base_qdrant.py --protocolo lote` | Tabela 4.3 (mesmas colunas, só a escala de 100 000) |
 | `results_qdrant_<métrica>_http.csv` | `benchmark_base_qdrant.py --cliente http` | Linha "Qdrant (HTTP direto)" das Tabelas 4.1 e 4.2 (mesmas colunas, só a escala de 1 000 000; a inserção e a indexação são as do *benchmark* de base) |
-| `medianas_base_<métrica>.csv` | `analise_estatistica.py` | Tabelas 4.1 e 4.2; Tabelas de síntese 4.35 e 4.36 |
-| `testes_base.csv` | `analise_estatistica.py` | Tabelas 4.4 e 4.5 |
+| `results_qdrant_<métrica>_1seg.csv` | `benchmark_base_qdrant.py --segmentos 1` | Tabela 4.4 (mesmas colunas, só a escala de 1 000 000, mais a coluna `Segments`: número de segmentos da coleção depois da indexação) |
+| `medianas_base_<métrica>.csv` | `analise_estatistica.py` | Tabelas 4.1 e 4.2; Tabelas de síntese 4.36 e 4.37 |
+| `testes_base.csv` | `analise_estatistica.py` | Tabelas 4.5 e 4.6 |
 | `testes_protocolo_lote.csv` | `analise_protocolo_lote.py` | Tabela 4.3 |
 | `testes_qdrant_http.csv` | `analise_qdrant_http.py` | Comparação do Qdrant consultado pelo `qdrant-client` e por pedidos HTTP diretos a um milhão de vetores (Secções 4.1.2 e 5.6) |
+| `testes_qdrant_segmentos.csv` | `analise_qdrant_segmentos.py` | Tabela 4.4 (Qdrant com um único segmento com dados contra o Qdrant por omissão, o pgvector e o ChromaDB) |
 
 **`results_<motor>_<métrica>.csv`** — uma linha por réplica (10) e escala (de 100 a 1 000 000 vetores):
 
@@ -58,6 +60,8 @@ Os nomes das colunas usam MB e GB, como os scripts os escrevem; são unidades bi
 
 **`testes_qdrant_http.csv`** — uma linha por métrica e estatística (`Medida`: `p50_ms` ou `p95_ms`), com a comparação das 10 réplicas com o `qdrant-client` e com pedidos HTTP diretos: `N_client`, `N_http`, `Mediana_*_ms`, `Min_*_ms`, `Max_*_ms`, `Diferenca_ms` e `Diferenca_pct` (http − client), `U`, `p`, `Cliff_delta`, `Hodges_Lehmann_ms` e `p_Holm` (sobre os 4 testes).
 
+**`testes_qdrant_segmentos.csv`** — uma linha por métrica, comparação e medida (`Ready_Time_s`, `p50_ms`, `p95_ms`, `QPS` e `Recall@10`), com a comparação das 10 réplicas do Qdrant com um único segmento com dados e as do Qdrant por omissão, do pgvector e do ChromaDB: `N_1seg`, `N_outro`, `Mediana_1seg`, `Mediana_outro`, `U`, `p` (exato), `Cliff_delta`, `Hodges_Lehmann` (um segmento − outro, nas unidades da medida) e `p_Holm` (sobre os 30 testes).
+
 ---
 
 ## `latency/` — Latência detalhada e diagnósticos (Secção 4.1.2)
@@ -65,14 +69,14 @@ Os nomes das colunas usam MB e GB, como os scripts os escrevem; são unidades bi
 | Ficheiro | Produzido por | Usado em |
 |---|---|---|
 | `latencias_<motor>_<métrica>.csv` | `latencia_<motor>.py` | Figuras 4.1 e 4.2 |
-| `latencias_<motor>_<métrica>_resumo.csv` | `latencia_<motor>.py` | Tabelas 4.6 e 4.7 |
-| `latencias_qdrant_<métrica>_keepalive.csv`, `latencias_qdrant_<métrica>_keepalive_resumo.csv` | `latencia_qdrant.py --keepalive` | Linha "Cliente qdrant-client com keep-alive" da Tabela 4.8: o cliente reutiliza as ligações (`limits=httpx.Limits(max_keepalive_connections=20)`) |
+| `latencias_<motor>_<métrica>_resumo.csv` | `latencia_<motor>.py` | Tabelas 4.7 e 4.8 |
+| `latencias_qdrant_<métrica>_keepalive.csv`, `latencias_qdrant_<métrica>_keepalive_resumo.csv` | `latencia_qdrant.py --keepalive` | Linha "Cliente qdrant-client com keep-alive" da Tabela 4.9: o cliente reutiliza as ligações (`limits=httpx.Limits(max_keepalive_connections=20)`) |
 | `latencias_qdrant_<métrica>_controlo.csv`, `latencias_qdrant_<métrica>_controlo_resumo.csv` | `latencia_qdrant.py --sufixo _controlo` | Controlo do teste do *keep-alive*: o cliente por omissão medido de novo na mesma sessão (Secção 4.1.2) |
-| `diagnostico_qdrant_<métrica>.csv` | `diagnostico_qdrant.py` | Tabela 4.8 |
+| `diagnostico_qdrant_<métrica>.csv` | `diagnostico_qdrant.py` | Tabela 4.9 |
 | `diagnostico_pgvector_<métrica>.csv` | `diagnostico_pgvector.py` | Diagnóstico original, substituído pelo seguinte (mantido para referência) |
-| `diagnostico_pgvector_servidor_<métrica>_<perfil>.csv` | `diagnostico_pgvector_servidor.py` | Tabela 4.9 (`omissao`); Tabela 4.33 (`omissao` e `afinado`) |
+| `diagnostico_pgvector_servidor_<métrica>_<perfil>.csv` | `diagnostico_pgvector_servidor.py` | Tabela 4.10 (`omissao`); Tabela 4.34 (`omissao` e `afinado`) |
 | `diagnostico_pgvector_servidor_<métrica>_<perfil>_resumo.csv` | `diagnostico_pgvector_servidor.py` | As mesmas tabelas: medianas e memória do contentor em cada passagem |
-| `diagnostico_pedido_vazio_<motor>_<métrica>.csv` | `diagnostico_pedido_vazio.py` | Tabela 4.10 |
+| `diagnostico_pedido_vazio_<motor>_<métrica>.csv` | `diagnostico_pedido_vazio.py` | Tabela 4.11 |
 
 | Ficheiro | Colunas |
 |---|---|
@@ -84,7 +88,7 @@ Os nomes das colunas usam MB e GB, como os scripts os escrevem; são unidades bi
 | `diagnostico_pgvector_servidor_*_resumo.csv` | `Perfil`, `Metrica`, `shared_buffers`, `Tabela_MiB` e `Indices_MiB` (tamanho da tabela e dos seus índices); as medianas das colunas acima (`*_p50_ms`, `Blocos_*_p50`), `Servidor_EXPLAIN_p50_ms` (mediana de planeamento + execução), `Blocos_lidos_total`, `Consultas_com_leituras_pct` e `Leitura_IO_total_s`; a memória do contentor no fim de cada passagem (`Mem_A_*`, `Mem_B_*`, `Mem_C_*`, GiB): `usage`, `docker_stats` (usage − inactive_file) e os valores `anon`, `file`, `active_file`, `inactive_file` e `shmem` do *cgroup* |
 | `diagnostico_pedido_vazio_*.csv` | `Replica` (1–3), `Consulta` (1–10 000), `Pesquisa_ms` (latência de uma consulta, por pedidos HTTP diretos no Qdrant e no ChromaDB e pelo `psycopg2` no pgvector), `Vazio_ms` (latência do pedido vazio enviado logo antes: `GET /` no Qdrant, `/api/v2/heartbeat` no ChromaDB, `SELECT 1` no pgvector), `Servidor_ms` (tempo da consulta no servidor, quando conhecido: o campo `time` da resposta do Qdrant e a duração da instrução registada pelo PostgreSQL; vazio no ChromaDB) |
 
-O tempo no servidor do ChromaDB na Tabela 4.10 é a mediana de `Pesquisa_ms` menos a mediana de `Vazio_ms`. No Qdrant e no pgvector, a mesma estimativa excede o tempo medido no servidor em 0,23 a 0,34 ms.
+O tempo no servidor do ChromaDB na Tabela 4.11 é a mediana de `Pesquisa_ms` menos a mediana de `Vazio_ms`. No Qdrant e no pgvector, a mesma estimativa excede o tempo medido no servidor em 0,23 a 0,34 ms.
 
 ---
 
@@ -92,10 +96,10 @@ O tempo no servidor do ChromaDB na Tabela 4.10 é a mediana de `Pesquisa_ms` men
 
 | Ficheiro | Produzido por | Usado em |
 |---|---|---|
-| `ram_<motor>_<métrica>.csv` | `monitorizar_ram.py` com `ram_inserir_<motor>.py` | Figura 4.3, Tabelas 4.11 e 4.12; Tabelas de síntese 4.35 e 4.36 |
-| `ram_<motor>_<métrica>_rep<N>.csv` | O mesmo, três réplicas adicionais | Tabela 4.13 |
+| `ram_<motor>_<métrica>.csv` | `monitorizar_ram.py` com `ram_inserir_<motor>.py` | Figura 4.3, Tabelas 4.12 e 4.13; Tabelas de síntese 4.36 e 4.37 |
+| `ram_<motor>_<métrica>_rep<N>.csv` | O mesmo, três réplicas adicionais | Tabela 4.14 |
 | `ram_qdrant_l2_execucao_inicial.csv` | `monitorizar_ram.py` com `ram_inserir_qdrant.py` | Primeira execução do Qdrant em L2 (acréscimo máximo de 1,29 GiB), citada na Secção 4.1.3 |
-| `replicas_ram.csv` | `analise_replicas.py` | Tabela 4.13 |
+| `replicas_ram.csv` | `analise_replicas.py` | Tabela 4.14 |
 
 Colunas: `Tempo_Segundos` (tempo desde o início do registo, s) e `RAM_MB` (memória do contentor indicada pelo `docker stats`, ou seja, a memória total menos a *cache* de ficheiros inativa, MB). A primeira linha é o valor em repouso; os acréscimos indicados na tese são calculados em relação a ela.
 
@@ -107,10 +111,10 @@ Colunas: `Tempo_Segundos` (tempo desde o início do registo, s) e `RAM_MB` (mem�
 
 | Ficheiro | Produzido por | Usado em |
 |---|---|---|
-| `resultados_otimizacao_<motor>_<Métrica>.csv` | `otimizacao_<motor>.py` | Tabelas 4.14 e 4.15, Figura 4.4; comparação com *recall* igualado, Tabela 4.17 |
-| `resultados_otimizacao_<motor>_<Métrica>_rep<N>.csv` | `otimizacao_<motor>.py --m ... --replica N` | Tabela 4.16 (valores de `m` selecionados, três réplicas) |
+| `resultados_otimizacao_<motor>_<Métrica>.csv` | `otimizacao_<motor>.py` | Tabelas 4.15 e 4.16, Figura 4.4; comparação com *recall* igualado, Tabela 4.18 |
+| `resultados_otimizacao_<motor>_<Métrica>_rep<N>.csv` | `otimizacao_<motor>.py --m ... --replica N` | Tabela 4.17 (valores de `m` selecionados, três réplicas) |
 | `resultados_otimizacao_qdrant_L2_rep1_descartada.csv` | `otimizacao_qdrant.py --m 16 24 --replica 1` | Réplica descartada e repetida (Secção 4.1.4): com `m=24`, latência mediana de cerca de 25 ms e *Recall@10* acima das outras réplicas |
-| `replicas_otimizacao.csv` | `analise_replicas.py` | Tabela 4.16 |
+| `replicas_otimizacao.csv` | `analise_replicas.py` | Tabela 4.17 |
 | `leitura_8gib/` | ver abaixo | Secção 4.1.4, leitura de cerca de 8 GiB do Qdrant numa execução anterior |
 
 | Coluna | Significado | Unidade |
@@ -142,7 +146,7 @@ A "memória própria" das tabelas da tese é a `Anon_GB` (mais a `Shmem_GB`, no 
 
 | Ficheiro | Produzido por | Usado em |
 |---|---|---|
-| `resultados_batch_<motor>_<Métrica>.csv` | `lote_inserir_<motor>.py` | Tabelas 4.18 e 4.19, Figuras 4.5 e 4.6; Tabelas de síntese 4.35 e 4.36 |
+| `resultados_batch_<motor>_<Métrica>.csv` | `lote_inserir_<motor>.py` | Tabelas 4.19 e 4.20, Figuras 4.5 e 4.6; Tabelas de síntese 4.36 e 4.37 |
 | `diagnostico_serializacao_pgvector.csv` | `diagnostico_serializacao_pgvector.py` | Texto da Secção 4.1.5 |
 
 **`resultados_batch_*.csv`** — uma linha por tamanho de lote e réplica (3):
@@ -166,7 +170,7 @@ A "memória própria" das tabelas da tese é a `Anon_GB` (mais a `Shmem_GB`, no 
 
 | Ficheiro | Produzido por | Usado em |
 |---|---|---|
-| `resultados_cold_warm_<motor>_<Métrica>.csv` | `arranque_frio_<motor>.py` | Tabelas 4.20 e 4.21; Tabelas de síntese 4.35 e 4.36 |
+| `resultados_cold_warm_<motor>_<Métrica>.csv` | `arranque_frio_<motor>.py` | Tabelas 4.21 e 4.22; Tabelas de síntese 4.36 e 4.37 |
 
 Uma linha por réplica (10):
 
@@ -187,11 +191,11 @@ Nas Tabelas de síntese, o "arranque do contentor até à primeira resposta" é 
 
 | Ficheiro | Produzido por | Usado em |
 |---|---|---|
-| `disk_<motor>_<métrica>.csv` | `disco_<motor>.py` | Tabelas 4.22 e 4.23, Figuras 4.7 e 4.8; Tabelas de síntese 4.35 e 4.36 |
+| `disk_<motor>_<métrica>.csv` | `disco_<motor>.py` | Tabelas 4.23 e 4.24, Figuras 4.7 e 4.8; Tabelas de síntese 4.36 e 4.37 |
 | `disk_chromadb_ficheiros_indice_<métrica>.csv` | `disco_chromadb.py` | Divisão do índice do ChromaDB nas Figuras 4.7 e 4.8 |
-| `disk_*_rep<N>.csv` | O mesmo, três réplicas adicionais | Tabela 4.24 |
+| `disk_*_rep<N>.csv` | O mesmo, três réplicas adicionais | Tabela 4.25 |
 | `disk_qdrant_<métrica>_medicao1.csv`, `disk_qdrant_<métrica>_medicao2.csv` | `disco_qdrant.py` | Duas primeiras medições do Qdrant, antes da medição final; variação do total na Secção 4.1.7 (384,8 a 385,8 MiB em L2 e 463 a 471 MiB em Cosseno) |
-| `replicas_disco.csv` | `analise_replicas.py` | Tabela 4.24 |
+| `replicas_disco.csv` | `analise_replicas.py` | Tabela 4.25 |
 
 Todos os tamanhos em MiB.
 
@@ -213,13 +217,13 @@ O `disk_chromadb_ficheiros_indice_*.csv` indica o tamanho em bytes (`Bytes`) de 
 
 | Ficheiro | Produzido por | Usado em |
 |---|---|---|
-| `resultados_concorrencia_<motor>_<métrica>.csv` | `escalabilidade_<motor>.py` (campanha principal, antes de as colunas do CPU serem acrescentadas) | Tabelas 4.26 e 4.27, Figuras 4.9 e 4.10; Tabelas de síntese 4.35 e 4.36 |
-| `resultados_concorrencia_chromadb_http_<métrica>.csv` | `escalabilidade_chromadb_http.py` (campanha principal) | Tabela 4.28 |
-| `diagnostico_concorrencia.csv` | `diagnostico_concorrencia.py` | Tabela 4.25 |
+| `resultados_concorrencia_<motor>_<métrica>.csv` | `escalabilidade_<motor>.py` (campanha principal, antes de as colunas do CPU serem acrescentadas) | Tabelas 4.27 e 4.28, Figuras 4.9 e 4.10; Tabelas de síntese 4.36 e 4.37 |
+| `resultados_concorrencia_chromadb_http_<métrica>.csv` | `escalabilidade_chromadb_http.py` (campanha principal) | Tabela 4.29 |
+| `diagnostico_concorrencia.csv` | `diagnostico_concorrencia.py` | Tabela 4.26 |
 | `diagnostico_concorrencia_keepalive.csv` | `diagnostico_concorrencia.py --keepalive` | Texto da Secção 4.1.8 (qdrant-client com e sem keep-alive) |
-| `resultados_concorrencia_<motor>_<métrica>_cpu.csv` | `escalabilidade_<motor>.py` (também `chromadb_http`) | Tabela 4.29 (uso de CPU); *throughput* a menos de 2% da campanha principal (Qdrant em Cosseno: 3,8%) |
-| `resultados_concorrencia_<motor>_<métrica>_isolado.csv` | `escalabilidade_<motor>.py --niveis 8 16 32 --sufixo _isolado`, com o cliente nos núcleos 0 e 1 (`taskset`) e os contentores nos núcleos 2 e 3 | Tabela 4.30 |
-| `resultados_concorrencia_qdrant_<métrica>_<sufixo>_segmentos.txt` | `escalabilidade_qdrant.py` | Número de segmentos da coleção do Qdrant antes e depois do ensaio (4 nos três ficheiros) |
+| `resultados_concorrencia_<motor>_<métrica>_cpu.csv` | `escalabilidade_<motor>.py` (também `chromadb_http`) | Tabela 4.30 (uso de CPU); *throughput* a menos de 2% da campanha principal (Qdrant em Cosseno: 3,8%) |
+| `resultados_concorrencia_<motor>_<métrica>_isolado.csv` | `escalabilidade_<motor>.py --niveis 8 16 32 --sufixo _isolado`, com o cliente nos núcleos 0 e 1 (`taskset`) e os contentores nos núcleos 2 e 3 | Tabela 4.31 |
+| `resultados_concorrencia_qdrant_<métrica>_<sufixo>_segmentos.txt` | `escalabilidade_qdrant.py` | Número de segmentos da coleção do Qdrant antes e depois do ensaio (4 nos três ficheiros. O ensaio de CPU em Cosseno usou a mesma coleção `disk_test_cosine` que o ensaio com núcleos separados em Cossenol) |
 | `resultados_concorrencia_qdrant_l2_cpu_3segmentos.csv` | `escalabilidade_qdrant.py` | Coleção do Qdrant recriada com 3 segmentos (590 e 1 737 QPS com 1 e 32 processos), Secção 4.1.8 |
 
 **`resultados_concorrencia_*.csv`** — uma linha por réplica (3) e número de processos cliente (1, 2, 4, 8, 16, 24, 32; nos ficheiros `_isolado`, 8, 16 e 32): `Replica`, `Processos`, `QPS` (*throughput*, consultas/s), `p50_ms`, `p95_ms`, `p99_ms` (percentis da latência, ms), `Repeticoes` (consultas repetidas depois de um erro de ligação) e `Falhas` (consultas que falharam depois de 3 tentativas). Os ficheiros `_cpu` e `_isolado` acrescentam o uso de CPU durante as 10 000 consultas medidas de cada nível (`psutil`): `Cliente_nucleos` (tempo de CPU dos processos cliente a dividir pela duração do nível, em núcleos), `Cliente_pct_maquina` (o mesmo em percentagem dos 4 núcleos), `Host_CPU_media_pct` (uso de toda a máquina, %), `Host_nucleo_max_pct` (média, ao longo do nível, do núcleo mais carregado em cada leitura, %), `Servidor_nucleos_aprox` (máquina menos cliente, em núcleos; inclui o sistema operativo e o Docker) e `Amostras_CPU` (número de leituras, cerca de uma por segundo).
@@ -238,16 +242,16 @@ O pgvector a um milhão de vetores com a memória dimensionada para os dados (`a
 
 | Ficheiro | Produzido por | Usado em |
 |---|---|---|
-| `results_pgvector_<métrica>_afinado.csv`, `results_pgvector_<métrica>_controlo.csv` | `benchmark_base_pgvector.py --perfil afinado` / `--perfil controlo` (10 réplicas) | Tabela 4.31 |
-| `results_pgvector_l2_buffers.csv`, `results_pgvector_l2_mwm.csv` | `benchmark_base_pgvector.py --perfil buffers` / `--perfil mwm` (3 réplicas) | Tabela 4.32 |
+| `results_pgvector_<métrica>_afinado.csv`, `results_pgvector_<métrica>_controlo.csv` | `benchmark_base_pgvector.py --perfil afinado` / `--perfil controlo` (10 réplicas) | Tabela 4.32 |
+| `results_pgvector_l2_buffers.csv`, `results_pgvector_l2_mwm.csv` | `benchmark_base_pgvector.py --perfil buffers` / `--perfil mwm` (3 réplicas) | Tabela 4.33 |
 | `results_pgvector_l2_<perfil>_avisos.txt` | `benchmark_base_pgvector.py` | Texto do aviso do pgvector em cada réplica (Secção 4.1.9: com 1 GB, o grafo deixou de caber depois de cerca de 895 600 vetores) |
 | `testes_pgvector_afinado.csv` | `analise_pgvector_afinado.py` | Texto da Secção 4.1.9 |
 | `testes_pgvector_controlo.csv` | `analise_pgvector_afinado.py` | Texto da Secção 4.1.9 (controlo) |
-| `testes_pgvector_2x2_l2.csv` | `analise_pgvector_2x2.py` | Tabela 4.32 e o seu texto |
-| `resultados_otimizacao_pgvector_<Métrica>_afinado_rep<N>.csv` | `otimizacao_pgvector.py --perfil afinado --m 16 --ef-search ... --replica N` | Tabela 4.34 |
-| `resumo_otimizacao_pgvector_afinado_<Métrica>.csv` | `analise_otimizacao_pgvector_afinado.py` | Tabela 4.34 |
+| `testes_pgvector_2x2_l2.csv` | `analise_pgvector_2x2.py` | Tabela 4.33 e o seu texto |
+| `resultados_otimizacao_pgvector_<Métrica>_afinado_rep<N>.csv` | `otimizacao_pgvector.py --perfil afinado --m 16 --ef-search ... --replica N` | Tabela 4.35 |
+| `resumo_otimizacao_pgvector_afinado_<Métrica>.csv` | `analise_otimizacao_pgvector_afinado.py` | Tabela 4.35 |
 
-O tempo no servidor com a memória dimensionada está em `latency/diagnostico_pgvector_servidor_<métrica>_afinado*.csv` (Tabela 4.33).
+O tempo no servidor com a memória dimensionada está em `latency/diagnostico_pgvector_servidor_<métrica>_afinado*.csv` (Tabela 4.34).
 
 **`results_pgvector_*_<perfil>.csv`** — as mesmas colunas do `results_<motor>_<métrica>.csv` de `benchmark_base/`, só na escala de 1 000 000. Os ficheiros `buffers` e `mwm` acrescentam `MWM_sessao` (o `maintenance_work_mem` na sessão, confirmado com `SHOW` depois do `SET`) e `Aviso_grafo_fora_memoria` (1 se o pgvector avisou que o grafo HNSW deixou de caber no `maintenance_work_mem` durante o `CREATE INDEX`); os ficheiros `afinado` e `controlo` foram escritos antes de estas duas colunas serem acrescentadas. Na terceira réplica do `mwm`, o `RAM_Build_Peak_GB` (3,55) e o `RAM_Query_Avg_GB` (1,58) estão cerca de 1,4 GiB acima dos das outras duas (2,18 e 0,18), perto do tamanho da tabela e do índice, enquanto o tempo de construção do índice e a latência são iguais. Com 128 MB de `shared_buffers`, essa memória só pode ser *cache* de ficheiros do sistema operativo, contada no contentor nessa réplica (Secção 4.1.9); as tabelas da tese usam a mediana.
 

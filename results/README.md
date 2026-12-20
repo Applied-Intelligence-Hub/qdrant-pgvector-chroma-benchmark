@@ -17,10 +17,12 @@ Column names use MB and GB, as written by the scripts; they are binary units (2^
 | `results_<engine>_<metric>.csv` | `benchmark_base_<engine>.py` | Source of the medians and tests below |
 | `results_qdrant_<metric>_protocolo_lote.csv` | `benchmark_base_qdrant.py --protocolo lote` | Table 4.3 (same columns, 100,000 scale only) |
 | `results_qdrant_<metric>_http.csv` | `benchmark_base_qdrant.py --cliente http` | Row "Qdrant (HTTP direto)" in Tables 4.1 and 4.2 (same columns, 1,000,000 scale only; insertion and indexing as in the base benchmark) |
-| `medianas_base_<metric>.csv` | `analise_estatistica.py` | Tables 4.1 and 4.2; synthesis Tables 4.35 and 4.36 |
-| `testes_base.csv` | `analise_estatistica.py` | Tables 4.4 and 4.5 |
+| `results_qdrant_<metric>_1seg.csv` | `benchmark_base_qdrant.py --segmentos 1` | Table 4.4 (same columns, 1,000,000 scale only, plus the `Segments` column: number of segments of the collection after indexing) |
+| `medianas_base_<metric>.csv` | `analise_estatistica.py` | Tables 4.1 and 4.2; synthesis Tables 4.36 and 4.37 |
+| `testes_base.csv` | `analise_estatistica.py` | Tables 4.5 and 4.6 |
 | `testes_protocolo_lote.csv` | `analise_protocolo_lote.py` | Table 4.3 |
 | `testes_qdrant_http.csv` | `analise_qdrant_http.py` | Comparison of Qdrant through `qdrant-client` and through direct HTTP requests at 1M vectors (Sections 4.1.2 and 5.6) |
+| `testes_qdrant_segmentos.csv` | `analise_qdrant_segmentos.py` | Table 4.4 (Qdrant with a single segment holding data against default Qdrant, pgvector and ChromaDB) |
 
 **`results_<engine>_<metric>.csv`** — one row per replica (10) and scale (100 to 1,000,000 vectors):
 
@@ -58,6 +60,8 @@ Column names use MB and GB, as written by the scripts; they are binary units (2^
 
 **`testes_qdrant_http.csv`** — one row per metric and statistic (`Medida`: `p50_ms` or `p95_ms`), comparing the 10 replicas with `qdrant-client` and with direct HTTP requests: `N_client`, `N_http`, `Mediana_*_ms`, `Min_*_ms`, `Max_*_ms`, `Diferenca_ms` and `Diferenca_pct` (http − client), `U`, `p`, `Cliff_delta`, `Hodges_Lehmann_ms` and `p_Holm` (over the 4 tests).
 
+**`testes_qdrant_segmentos.csv`** — one row per metric, comparison and measure (`Ready_Time_s`, `p50_ms`, `p95_ms`, `QPS` and `Recall@10`), comparing the 10 replicas of Qdrant with a single segment holding data with those of default Qdrant, pgvector and ChromaDB: `N_1seg`, `N_outro`, `Mediana_1seg`, `Mediana_outro`, `U`, `p` (exact), `Cliff_delta`, `Hodges_Lehmann` (single segment − other, in the units of the measure) and `p_Holm` (over the 30 tests).
+
 ---
 
 ## `latency/` — Detailed latency and diagnostics (Section 4.1.2)
@@ -65,14 +69,14 @@ Column names use MB and GB, as written by the scripts; they are binary units (2^
 | File | Produced by | Used in |
 |---|---|---|
 | `latencias_<engine>_<metric>.csv` | `latencia_<engine>.py` | Figures 4.1 and 4.2 |
-| `latencias_<engine>_<metric>_resumo.csv` | `latencia_<engine>.py` | Tables 4.6 and 4.7 |
-| `latencias_qdrant_<metric>_keepalive.csv`, `latencias_qdrant_<metric>_keepalive_resumo.csv` | `latencia_qdrant.py --keepalive` | Row "Cliente qdrant-client com keep-alive" in Table 4.8: the client reuses connections (`limits=httpx.Limits(max_keepalive_connections=20)`) |
+| `latencias_<engine>_<metric>_resumo.csv` | `latencia_<engine>.py` | Tables 4.7 and 4.8 |
+| `latencias_qdrant_<metric>_keepalive.csv`, `latencias_qdrant_<metric>_keepalive_resumo.csv` | `latencia_qdrant.py --keepalive` | Row "Cliente qdrant-client com keep-alive" in Table 4.9: the client reuses connections (`limits=httpx.Limits(max_keepalive_connections=20)`) |
 | `latencias_qdrant_<metric>_controlo.csv`, `latencias_qdrant_<metric>_controlo_resumo.csv` | `latencia_qdrant.py --sufixo _controlo` | Control of the keep-alive test: the default client measured again in the same session (Section 4.1.2) |
-| `diagnostico_qdrant_<metric>.csv` | `diagnostico_qdrant.py` | Table 4.8 |
+| `diagnostico_qdrant_<metric>.csv` | `diagnostico_qdrant.py` | Table 4.9 |
 | `diagnostico_pgvector_<metric>.csv` | `diagnostico_pgvector.py` | Original diagnostic, replaced by the next one (kept for reference) |
-| `diagnostico_pgvector_servidor_<metric>_<profile>.csv` | `diagnostico_pgvector_servidor.py` | Table 4.9 (`omissao`); Table 4.33 (`omissao` and `afinado`) |
+| `diagnostico_pgvector_servidor_<metric>_<profile>.csv` | `diagnostico_pgvector_servidor.py` | Table 4.10 (`omissao`); Table 4.34 (`omissao` and `afinado`) |
 | `diagnostico_pgvector_servidor_<metric>_<profile>_resumo.csv` | `diagnostico_pgvector_servidor.py` | Same tables: medians and container memory of each pass |
-| `diagnostico_pedido_vazio_<engine>_<metric>.csv` | `diagnostico_pedido_vazio.py` | Table 4.10 |
+| `diagnostico_pedido_vazio_<engine>_<metric>.csv` | `diagnostico_pedido_vazio.py` | Table 4.11 |
 
 | File | Columns |
 |---|---|
@@ -84,7 +88,7 @@ Column names use MB and GB, as written by the scripts; they are binary units (2^
 | `diagnostico_pgvector_servidor_*_resumo.csv` | `Perfil`, `Metrica`, `shared_buffers`, `Tabela_MiB` and `Indices_MiB` (size of the table and of its indexes); medians of the columns above (`*_p50_ms`, `Blocos_*_p50`), `Servidor_EXPLAIN_p50_ms` (median of planning + execution), `Blocos_lidos_total`, `Consultas_com_leituras_pct` and `Leitura_IO_total_s`; container memory at the end of each pass (`Mem_A_*`, `Mem_B_*`, `Mem_C_*`, GiB): `usage`, `docker_stats` (usage − inactive_file) and the cgroup's `anon`, `file`, `active_file`, `inactive_file` and `shmem` |
 | `diagnostico_pedido_vazio_*.csv` | `Replica` (1–3), `Consulta` (1–10,000), `Pesquisa_ms` (latency of a query, by direct HTTP requests in Qdrant and ChromaDB and by `psycopg2` in pgvector), `Vazio_ms` (latency of the empty request sent just before it: `GET /` in Qdrant, `/api/v2/heartbeat` in ChromaDB, `SELECT 1` in pgvector), `Servidor_ms` (server time of the query, when known: the `time` field of Qdrant's response and the statement duration logged by PostgreSQL; empty in ChromaDB) |
 
-The server time of ChromaDB in Table 4.10 is the median of `Pesquisa_ms` minus the median of `Vazio_ms`. In Qdrant and pgvector, the same estimate exceeds the measured server time by 0.23 to 0.34 ms.
+The server time of ChromaDB in Table 4.11 is the median of `Pesquisa_ms` minus the median of `Vazio_ms`. In Qdrant and pgvector, the same estimate exceeds the measured server time by 0.23 to 0.34 ms.
 
 ---
 
@@ -92,10 +96,10 @@ The server time of ChromaDB in Table 4.10 is the median of `Pesquisa_ms` minus t
 
 | File | Produced by | Used in |
 |---|---|---|
-| `ram_<engine>_<metric>.csv` | `monitorizar_ram.py` with `ram_inserir_<engine>.py` | Figure 4.3, Tables 4.11 and 4.12; synthesis Tables 4.35 and 4.36 |
-| `ram_<engine>_<metric>_rep<N>.csv` | The same, three additional replicas | Table 4.13 |
+| `ram_<engine>_<metric>.csv` | `monitorizar_ram.py` with `ram_inserir_<engine>.py` | Figure 4.3, Tables 4.12 and 4.13; synthesis Tables 4.36 and 4.37 |
+| `ram_<engine>_<metric>_rep<N>.csv` | The same, three additional replicas | Table 4.14 |
 | `ram_qdrant_l2_execucao_inicial.csv` | `monitorizar_ram.py` with `ram_inserir_qdrant.py` | First run of Qdrant in L2 (peak increase of 1.29 GiB), mentioned in Section 4.1.3 |
-| `replicas_ram.csv` | `analise_replicas.py` | Table 4.13 |
+| `replicas_ram.csv` | `analise_replicas.py` | Table 4.14 |
 
 Columns: `Tempo_Segundos` (time since the start of the recording, s) and `RAM_MB` (container memory as reported by `docker stats`, i.e. total memory minus inactive file cache, MB). The first row is the idle value; increases in the thesis are relative to it.
 
@@ -107,10 +111,10 @@ Columns: `Tempo_Segundos` (time since the start of the recording, s) and `RAM_MB
 
 | File | Produced by | Used in |
 |---|---|---|
-| `resultados_otimizacao_<engine>_<Metric>.csv` | `otimizacao_<engine>.py` | Tables 4.14 and 4.15, Figure 4.4; recall-matched comparison, Table 4.17 |
-| `resultados_otimizacao_<engine>_<Metric>_rep<N>.csv` | `otimizacao_<engine>.py --m ... --replica N` | Table 4.16 (selected values of `m`, three replicas) |
+| `resultados_otimizacao_<engine>_<Metric>.csv` | `otimizacao_<engine>.py` | Tables 4.15 and 4.16, Figure 4.4; recall-matched comparison, Table 4.18 |
+| `resultados_otimizacao_<engine>_<Metric>_rep<N>.csv` | `otimizacao_<engine>.py --m ... --replica N` | Table 4.17 (selected values of `m`, three replicas) |
 | `resultados_otimizacao_qdrant_L2_rep1_descartada.csv` | `otimizacao_qdrant.py --m 16 24 --replica 1` | Discarded replica, repeated (Section 4.1.4): with `m=24`, a median latency of about 25 ms and a Recall@10 above the other replicas |
-| `replicas_otimizacao.csv` | `analise_replicas.py` | Table 4.16 |
+| `replicas_otimizacao.csv` | `analise_replicas.py` | Table 4.17 |
 | `leitura_8gib/` | see below | Section 4.1.4, the reading of about 8 GiB of Qdrant in an earlier run |
 
 | Column | Meaning | Unit |
@@ -142,7 +146,7 @@ The "own memory" in the thesis tables is `Anon_GB` (plus `Shmem_GB` for pgvector
 
 | File | Produced by | Used in |
 |---|---|---|
-| `resultados_batch_<engine>_<Metric>.csv` | `lote_inserir_<engine>.py` | Tables 4.18 and 4.19, Figures 4.5 and 4.6; synthesis Tables 4.35 and 4.36 |
+| `resultados_batch_<engine>_<Metric>.csv` | `lote_inserir_<engine>.py` | Tables 4.19 and 4.20, Figures 4.5 and 4.6; synthesis Tables 4.36 and 4.37 |
 | `diagnostico_serializacao_pgvector.csv` | `diagnostico_serializacao_pgvector.py` | Text of Section 4.1.5 |
 
 **`resultados_batch_*.csv`** — one row per batch size and replica (3):
@@ -166,7 +170,7 @@ The "own memory" in the thesis tables is `Anon_GB` (plus `Shmem_GB` for pgvector
 
 | File | Produced by | Used in |
 |---|---|---|
-| `resultados_cold_warm_<engine>_<Metric>.csv` | `arranque_frio_<engine>.py` | Tables 4.20 and 4.21; synthesis Tables 4.35 and 4.36 |
+| `resultados_cold_warm_<engine>_<Metric>.csv` | `arranque_frio_<engine>.py` | Tables 4.21 and 4.22; synthesis Tables 4.36 and 4.37 |
 
 One row per replica (10):
 
@@ -187,11 +191,11 @@ The synthesis tables report "container start to first answer" as the median, ove
 
 | File | Produced by | Used in |
 |---|---|---|
-| `disk_<engine>_<metric>.csv` | `disco_<engine>.py` | Tables 4.22 and 4.23, Figures 4.7 and 4.8; synthesis Tables 4.35 and 4.36 |
+| `disk_<engine>_<metric>.csv` | `disco_<engine>.py` | Tables 4.23 and 4.24, Figures 4.7 and 4.8; synthesis Tables 4.36 and 4.37 |
 | `disk_chromadb_ficheiros_indice_<metric>.csv` | `disco_chromadb.py` | Split of the ChromaDB index in Figures 4.7 and 4.8 |
-| `disk_*_rep<N>.csv` | The same, three additional replicas | Table 4.24 |
+| `disk_*_rep<N>.csv` | The same, three additional replicas | Table 4.25 |
 | `disk_qdrant_<metric>_medicao1.csv`, `disk_qdrant_<metric>_medicao2.csv` | `disco_qdrant.py` | First two measurements of Qdrant, before the final one; variation of the total in Section 4.1.7 (384.8 to 385.8 MiB in L2 and 463 to 471 MiB in Cosine) |
-| `replicas_disco.csv` | `analise_replicas.py` | Table 4.24 |
+| `replicas_disco.csv` | `analise_replicas.py` | Table 4.25 |
 
 All sizes in MiB.
 
@@ -213,13 +217,13 @@ The `disk_qdrant_<metric>_medicao1.csv` files were produced by an earlier versio
 
 | File | Produced by | Used in |
 |---|---|---|
-| `resultados_concorrencia_<engine>_<metric>.csv` | `escalabilidade_<engine>.py` (main campaign, before the CPU columns were added) | Tables 4.26 and 4.27, Figures 4.9 and 4.10; synthesis Tables 4.35 and 4.36 |
-| `resultados_concorrencia_chromadb_http_<metric>.csv` | `escalabilidade_chromadb_http.py` (main campaign) | Table 4.28 |
-| `diagnostico_concorrencia.csv` | `diagnostico_concorrencia.py` | Table 4.25 |
+| `resultados_concorrencia_<engine>_<metric>.csv` | `escalabilidade_<engine>.py` (main campaign, before the CPU columns were added) | Tables 4.27 and 4.28, Figures 4.9 and 4.10; synthesis Tables 4.36 and 4.37 |
+| `resultados_concorrencia_chromadb_http_<metric>.csv` | `escalabilidade_chromadb_http.py` (main campaign) | Table 4.29 |
+| `diagnostico_concorrencia.csv` | `diagnostico_concorrencia.py` | Table 4.26 |
 | `diagnostico_concorrencia_keepalive.csv` | `diagnostico_concorrencia.py --keepalive` | Text of Section 4.1.8 (qdrant-client with and without keep-alive) |
-| `resultados_concorrencia_<engine>_<metric>_cpu.csv` | `escalabilidade_<engine>.py` (also `chromadb_http`) | Table 4.29 (CPU usage); throughput within 2% of the main campaign (Qdrant in Cosine: 3.8%) |
-| `resultados_concorrencia_<engine>_<metric>_isolado.csv` | `escalabilidade_<engine>.py --niveis 8 16 32 --sufixo _isolado`, with the client on cores 0 and 1 (`taskset`) and the containers on cores 2 and 3 | Table 4.30 |
-| `resultados_concorrencia_qdrant_<metric>_<suffix>_segmentos.txt` | `escalabilidade_qdrant.py` | Number of segments of the Qdrant collection before and after the run (4 in all three files) |
+| `resultados_concorrencia_<engine>_<metric>_cpu.csv` | `escalabilidade_<engine>.py` (also `chromadb_http`) | Table 4.30 (CPU usage); throughput within 2% of the main campaign (Qdrant in Cosine: 3.8%) |
+| `resultados_concorrencia_<engine>_<metric>_isolado.csv` | `escalabilidade_<engine>.py --niveis 8 16 32 --sufixo _isolado`, with the client on cores 0 and 1 (`taskset`) and the containers on cores 2 and 3 | Table 4.31 |
+| `resultados_concorrencia_qdrant_<metric>_<suffix>_segmentos.txt` | `escalabilidade_qdrant.py` | Number of segments of the Qdrant collection before and after the run (4 in all three files. The Cosine CPU run used the same `disk_test_cosine` collection as the Cosine isolated-cores run) |
 | `resultados_concorrencia_qdrant_l2_cpu_3segmentos.csv` | `escalabilidade_qdrant.py` | Qdrant collection recreated with 3 segments (590 and 1,737 QPS with 1 and 32 processes), Section 4.1.8 |
 
 **`resultados_concorrencia_*.csv`** — one row per replica (3) and number of client processes (1, 2, 4, 8, 16, 24, 32; in the `_isolado` files, 8, 16 and 32): `Replica`, `Processos`, `QPS` (throughput, queries/s), `p50_ms`, `p95_ms`, `p99_ms` (latency percentiles, ms), `Repeticoes` (queries repeated after a connection error) and `Falhas` (queries that failed after 3 attempts). The `_cpu` and `_isolado` files add the CPU usage during the 10,000 measured queries of each level (`psutil`): `Cliente_nucleos` (CPU time of the client processes divided by the duration of the level, in cores), `Cliente_pct_maquina` (the same as a percentage of the 4 cores), `Host_CPU_media_pct` (use of the whole machine, %), `Host_nucleo_max_pct` (mean, over the level, of the busiest core in each reading, %), `Servidor_nucleos_aprox` (machine minus client, in cores; includes the operating system and Docker) and `Amostras_CPU` (number of readings, about one per second).
@@ -238,16 +242,16 @@ pgvector at 1M vectors with the memory sized for the data (`afinado`: `shared_bu
 
 | File | Produced by | Used in |
 |---|---|---|
-| `results_pgvector_<metric>_afinado.csv`, `results_pgvector_<metric>_controlo.csv` | `benchmark_base_pgvector.py --perfil afinado` / `--perfil controlo` (10 replicas) | Table 4.31 |
-| `results_pgvector_l2_buffers.csv`, `results_pgvector_l2_mwm.csv` | `benchmark_base_pgvector.py --perfil buffers` / `--perfil mwm` (3 replicas) | Table 4.32 |
+| `results_pgvector_<metric>_afinado.csv`, `results_pgvector_<metric>_controlo.csv` | `benchmark_base_pgvector.py --perfil afinado` / `--perfil controlo` (10 replicas) | Table 4.32 |
+| `results_pgvector_l2_buffers.csv`, `results_pgvector_l2_mwm.csv` | `benchmark_base_pgvector.py --perfil buffers` / `--perfil mwm` (3 replicas) | Table 4.33 |
 | `results_pgvector_l2_<profile>_avisos.txt` | `benchmark_base_pgvector.py` | Text of pgvector's notice per replica (Section 4.1.9: with 1 GB, the graph stopped fitting after about 895,600 vectors) |
 | `testes_pgvector_afinado.csv` | `analise_pgvector_afinado.py` | Text of Section 4.1.9 |
 | `testes_pgvector_controlo.csv` | `analise_pgvector_afinado.py` | Text of Section 4.1.9 (control) |
-| `testes_pgvector_2x2_l2.csv` | `analise_pgvector_2x2.py` | Table 4.32 and its text |
-| `resultados_otimizacao_pgvector_<Metric>_afinado_rep<N>.csv` | `otimizacao_pgvector.py --perfil afinado --m 16 --ef-search ... --replica N` | Table 4.34 |
-| `resumo_otimizacao_pgvector_afinado_<Metric>.csv` | `analise_otimizacao_pgvector_afinado.py` | Table 4.34 |
+| `testes_pgvector_2x2_l2.csv` | `analise_pgvector_2x2.py` | Table 4.33 and its text |
+| `resultados_otimizacao_pgvector_<Metric>_afinado_rep<N>.csv` | `otimizacao_pgvector.py --perfil afinado --m 16 --ef-search ... --replica N` | Table 4.35 |
+| `resumo_otimizacao_pgvector_afinado_<Metric>.csv` | `analise_otimizacao_pgvector_afinado.py` | Table 4.35 |
 
-The server time of the tuned configuration is in `latency/diagnostico_pgvector_servidor_<metric>_afinado*.csv` (Table 4.33).
+The server time of the tuned configuration is in `latency/diagnostico_pgvector_servidor_<metric>_afinado*.csv` (Table 4.34).
 
 **`results_pgvector_*_<profile>.csv`** — the same columns as `results_<engine>_<metric>.csv` in `benchmark_base/`, 1,000,000 scale only. The `buffers` and `mwm` files add `MWM_sessao` (`maintenance_work_mem` in the session, checked with `SHOW` after the `SET`) and `Aviso_grafo_fora_memoria` (1 if pgvector reported that the HNSW graph no longer fits in `maintenance_work_mem` during `CREATE INDEX`); the `afinado` and `controlo` files were written before these two columns were added. In the third replica of `mwm`, `RAM_Build_Peak_GB` (3.55) and `RAM_Query_Avg_GB` (1.58) are about 1.4 GiB above the other two (2.18 and 0.18), close to the size of the table and the index, while the index build time and the latency are the same. With 128 MB of `shared_buffers`, this memory can only be the operating system's page cache, counted in the container in that replica (Section 4.1.9); the tables of the thesis use the median.
 
