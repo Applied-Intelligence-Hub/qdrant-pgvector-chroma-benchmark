@@ -17,7 +17,7 @@ All tests are conducted using the **SIFT1M dataset** (1 million vectors, 128 dim
 Every number in the thesis comes from a CSV file in `results/`, produced by a script in `scripts/`. Script names, comments and terminal messages are in Portuguese, the language of the thesis.
 
 ## Key Findings
-Results at the 1M-vector scale, for each metric (Tables 4.35 and 4.36 of the thesis). The best value of each row is in bold.
+Results at the 1M-vector scale, for each metric (Tables 4.36 and 4.37 of the thesis). The best value of each row is in bold.
 
 **L2 metric**
 
@@ -26,7 +26,7 @@ Results at the 1M-vector scale, for each metric (Tables 4.35 and 4.36 of the the
 | Time until the collection is searchable (s) | **317.7** | 460.2 | 1,099.2 |
 | Latency p50 (ms) | **2.02** | 2.45 | 4.34 |
 | Latency p95 (ms) | **2.25** | 2.94 | 5.14 |
-| Recall@10 (%) | **98.83** | 96.35 | 97.72 |
+| Recall@10 (%) | **98.83** ² | 96.35 | 97.72 |
 | Sequential throughput (QPS) | **493** | 398 | 241 |
 | Maximum throughput under concurrency (QPS) | **1,448** | 676 | 533 |
 | Batch insertion, 100,000 vectors (vec/s) | **5,797** | 4,435 | 3,029 |
@@ -43,7 +43,7 @@ Results at the 1M-vector scale, for each metric (Tables 4.35 and 4.36 of the the
 | Time until the collection is searchable (s) | **297.5** | 456.4 | 1,168.1 |
 | Latency p50 (ms) | **1.97** | 2.53 | 4.44 |
 | Latency p95 (ms) | **2.21** | 2.96 | 5.26 |
-| Recall@10 (%) | **98.82** | 96.36 | 97.72 |
+| Recall@10 (%) | **98.82** ² | 96.36 | 97.72 |
 | Sequential throughput (QPS) | **506** | 385 | 236 |
 | Maximum throughput under concurrency (QPS) | **1,516** | 677 | 529 |
 | Batch insertion, 100,000 vectors (vec/s) | **5,902** | 4,466 | 2,552 |
@@ -53,12 +53,14 @@ Results at the 1M-vector scale, for each metric (Tables 4.35 and 4.36 of the the
 | Cold start: container start to first answer (s) | 5.82 | 4.70 | **0.88** |
 | Cold start: extra time over the 1,000 queries (s) | **0.02** | 5.12 | 10.85 |
 
-Medians of 10 replicas for the base benchmark (time until searchable, latency, recall and sequential throughput) and the cold start, and of 3 replicas for batch insertion and concurrency; one representative run for RAM profiling and disk usage (disk usage of Qdrant: three runs, the last one reported), whose ranking of the engines three additional replicas confirm (Tables 4.13 and 4.24 of the thesis). The latency rows come from the base benchmark; the detailed latency experiment (5 replicas, Section 4.1.2) is not summarised here, because its higher p95 for Qdrant reflects the default configuration of the `qdrant-client` library, which opens a new TCP connection for each query to a local server (Section 4.1.2). MB and GB are binary units (2^20 and 2^30 bytes), as in the thesis. The choice of metric does not change the ranking of the engines in any row.
+Medians of 10 replicas for the base benchmark (time until searchable, latency, recall and sequential throughput) and the cold start, and of 3 replicas for batch insertion and concurrency; one representative run for RAM profiling and disk usage (disk usage of Qdrant: three runs, the last one reported), whose ranking of the engines three additional replicas confirm (Tables 4.14 and 4.25 of the thesis). The latency rows come from the base benchmark; the detailed latency experiment (5 replicas, Section 4.1.2) is not summarised here, because its higher p95 for Qdrant reflects the default configuration of the `qdrant-client` library, which opens a new TCP connection for each query to a local server (Section 4.1.2). MB and GB are binary units (2^20 and 2^30 bytes), as in the thesis. The choice of metric does not change the ranking of the engines in any row.
 
 ¹ pgvector serves queries from the operating system's page cache, which this measurement counts only in part: the value is the memory the process keeps, not the memory it needs to serve queries.
 
-* **Qdrant:** Offers the fastest indexing time, the lowest latency, the highest throughput (about 500 QPS sequentially and 1,450 QPS under concurrency) and the lowest disk usage. The cost is memory: the highest peak during indexing, which stays at about 1.2 GiB afterwards. It is also the slowest engine to become available after a restart, because it loads the whole index at startup. Under concurrency, the benchmark client takes 1.6 to 1.9 of the host's 4 cores, so Qdrant's plateau underestimates the capacity of its server (Section 4.1.8).
-* **pgvector:** The fastest engine up to 100,000 vectors, but at 1M vectors it has the highest latency and the longest indexing time. It keeps the least memory after indexing (about 0.2 GiB) and answers first after a restart. This memory figure counts only part of the operating system's page cache, from which pgvector serves its queries (about 1.3 GiB for the table and the index). These results use PostgreSQL's default configuration (`shared_buffers` of 128 MB). In a sensitivity analysis of the base benchmark at 1M vectors (Section 4.1.9), with the memory sized for the data (`shared_buffers` of 2 GB), its p50 fell from about 4.4 ms to about 1.5 ms (1.50 ms in L2 and 1.58 ms in Cosine), below Qdrant's with the same `ef_search` but with a lower Recall@10, and its index build time fell to about half; at the same Recall@10, the two engines are close. The cost is about 2 GB of memory reserved for `shared_buffers`.
+² With Qdrant's default configuration, the collection has several segments, each with its own HNSW graph, and every query searches all of them. With a single segment holding data, like the single graph of pgvector and ChromaDB, Qdrant's Recall@10 drops to 96.99% in L2 and 96.98% in Cosine, below pgvector, and its p50 latency to 1.87 ms and 1.79 ms (Table 4.4).
+
+* **Qdrant:** Offers the fastest indexing time, the lowest latency, the highest throughput (about 500 QPS sequentially and 1,450 QPS under concurrency) and the lowest disk usage. The cost is memory: the highest peak during indexing, which stays at about 1.2 GiB afterwards. It is also the slowest engine to become available after a restart, because it loads the whole index at startup. Under concurrency, the benchmark client takes 1.6 to 1.9 of the host's 4 cores, so Qdrant's plateau underestimates the capacity of its server (Section 4.1.8). Its higher Recall@10 comes from the several graphs it searches in its default configuration (note ²).
+* **pgvector:** The fastest engine up to 100,000 vectors, but at 1M vectors it has the highest latency and the longest indexing time. It keeps the least memory after indexing (about 0.2 GiB) and answers first after a restart. This memory figure counts only part of the operating system's page cache, from which pgvector serves its queries (about 1.3 GiB for the table and the index). These results use PostgreSQL's default configuration (`shared_buffers` of 128 MB), with the `maintenance_work_mem` of 1 GB set by the scripts for the index build. In a sensitivity analysis of the base benchmark at 1M vectors (Section 4.1.9), with the memory sized for the data (`shared_buffers` and `maintenance_work_mem` of 2 GB), its p50 fell from about 4.4 ms to about 1.5 ms (1.50 ms in L2 and 1.58 ms in Cosine), below Qdrant's with the same `ef_search` but with a lower Recall@10, and its index build time fell to about half, an effect of `maintenance_work_mem` (Table 4.33); at the same Recall@10, the two engines are close. The cost is about 2 GB of memory reserved for `shared_buffers`.
 * **ChromaDB:** Ranks between the other two engines on most dimensions, with the lowest memory peak during indexing but the lowest Recall@10. Its first query after a restart takes about 4 s, while it loads the index. Queried through direct HTTP requests, it reaches the same throughput plateau as through its client library, so the plateau comes from the server.
 
 See Chapter 4 and the decision matrix in Chapter 5 of the thesis for the full analysis and [Limitations and Notes](#limitations-and-notes) below for the conditions under which these results are valid.
@@ -199,7 +201,7 @@ python3 scripts/monitorizar_ram.py --container qdrant --output ram_qdrant_l2.csv
 
 Repeat for `pgvector` and `chromadb`, and for `--metric cosine`. The insertion scripts also create the `disk_test_<metric>` collections used by Steps 4 and 5.
 
-The thesis reports one representative run of each combination (Tables 4.11 and 4.12) and three additional replicas (Table 4.13), recorded with `--output ram_<engine>_<metric>_rep<N>.csv`.
+The thesis reports one representative run of each combination (Tables 4.12 and 4.13) and three additional replicas (Table 4.14), recorded with `--output ram_<engine>_<metric>_rep<N>.csv`.
 
 ### Step 2: Base Performance Benchmarking
 These scripts execute 10 replicas at five scales (100 to 1M vectors), with 10,000 queries per scale, measuring indexing time, latency (p50, p95, p99), throughput (QPS), RAM and Recall@10. Each replica restarts the container.
@@ -224,6 +226,12 @@ To separate the cost of the `qdrant-client` library, `--cliente http` repeats on
 python3 scripts/benchmark_base_qdrant.py --metric l2 --cliente http
 ```
 
+To measure the effect of segments, `--segmentos 1` repeats only the 1M-vector scale (10 replicas) with the collection created with `default_segment_number = 1`, so that the index is a single HNSW graph, as in pgvector and ChromaDB. The collection ends with 2 segments: one with all the vectors indexed and an empty one, which Qdrant keeps for new writes. The number of segments after indexing is recorded in the `Segments` column. It writes `results_qdrant_<metric>_1seg.csv` (Table 4.4).
+
+```bash
+python3 scripts/benchmark_base_qdrant.py --metric l2 --segmentos 1
+```
+
 ### Step 3: Parameter Optimization
 To map the efficiency surfaces and find, under a latency constraint, the configuration with the highest recall for `m` ∈ {16, 24, 32} and `ef_search` ∈ {64, 128, 256} (maintaining `ef_construction=200`). Each configuration is measured once, with 1,000 queries.
 
@@ -233,7 +241,7 @@ python3 scripts/otimizacao_pgvector.py --metric l2
 python3 scripts/otimizacao_chromadb.py --metric l2
 ```
 
-To measure the variability between runs, the values of `m` of the selected configurations, and of those used in the recall-matched comparison, were measured three more times (Table 4.16). `--m` limits the run to the given values of `m` (each with the three values of `ef_search`), rebuilds the index and writes `<file>_rep<N>.csv` without changing the original file:
+To measure the variability between runs, the values of `m` of the selected configurations, and of those used in the recall-matched comparison, were measured three more times (Table 4.17). `--m` limits the run to the given values of `m` (each with the three values of `ef_search`), rebuilds the index and writes `<file>_rep<N>.csv` without changing the original file:
 
 ```bash
 python3 scripts/otimizacao_qdrant.py --metric l2 --m 16 24 --replica 1
@@ -244,13 +252,13 @@ python3 scripts/otimizacao_qdrant.py --metric l2 --m 16 24 --replica 1
 ### Step 4: Complementary Scenarios
 Test specific production scenarios. Each script exists for the three engines (`qdrant`, `pgvector`, `chromadb`):
 
-* **Disk Usage:** `python3 scripts/disco_qdrant.py --metric l2`. `disco_chromadb.py` empties the ChromaDB volume before measuring and also records the size of each index file. `disco_pgvector.py` must run **after** Step 1: it recreates the `disk_test_<metric>` tables with ids starting at 0, as in the ground truth files. For the replicas (Table 4.24), each script was run three more times and its files renamed to `disk_<engine>_<metric>_rep<N>.csv` (in ChromaDB, also `disk_chromadb_ficheiros_indice_<metric>_rep<N>.csv`).
-* **Detailed Latency:** `python3 scripts/latencia_qdrant.py --metric l2` (5 replicas × 10,000 queries). With `--keepalive`, `latencia_qdrant.py` creates the client with `limits=httpx.Limits(max_keepalive_connections=20)`, so that it reuses connections, and writes `latencias_qdrant_<metric>_keepalive*.csv` (Table 4.8); `--sufixo _controlo` measures the default client again in the same session without replacing the files of the main campaign.
+* **Disk Usage:** `python3 scripts/disco_qdrant.py --metric l2`. `disco_chromadb.py` empties the ChromaDB volume before measuring and also records the size of each index file. `disco_pgvector.py` must run **after** Step 1: it recreates the `disk_test_<metric>` tables with ids starting at 0, as in the ground truth files. For the replicas (Table 4.25), each script was run three more times and its files renamed to `disk_<engine>_<metric>_rep<N>.csv` (in ChromaDB, also `disk_chromadb_ficheiros_indice_<metric>_rep<N>.csv`).
+* **Detailed Latency:** `python3 scripts/latencia_qdrant.py --metric l2` (5 replicas × 10,000 queries). With `--keepalive`, `latencia_qdrant.py` creates the client with `limits=httpx.Limits(max_keepalive_connections=20)`, so that it reuses connections, and writes `latencias_qdrant_<metric>_keepalive*.csv` (Table 4.9); `--sufixo _controlo` measures the default client again in the same session without replacing the files of the main campaign.
 * **Batch Ingestion:** `python3 scripts/lote_inserir_qdrant.py --metric l2` (100,000 vectors, batches of 100 to 50,000, 3 replicas).
 * **Cold Start vs. Warm Cache:** `python3 scripts/arranque_frio_qdrant.py --metric l2` (10 replicas). In Qdrant, keep only the collection being measured, because Qdrant loads every collection at startup.
-* **Concurrency Scaling (1 to 32 client processes):** `python3 scripts/escalabilidade_qdrant.py --metric l2` (3 replicas). Qdrant is queried through direct HTTP requests, because `qdrant-client` 1.9.2 limited the throughput; `escalabilidade_chromadb_http.py` measures ChromaDB in the same way. The scripts also record, at each level, the CPU time of the client processes and the use of the whole machine (`psutil`), and write `resultados_concorrencia_<engine>_<metric>_cpu.csv` (Table 4.29). The throughput of the main campaign (Tables 4.26 and 4.27) is in the files without the `_cpu` suffix, written by the previous version of the scripts, which did not record the CPU. `escalabilidade_qdrant.py` also writes the number of segments of the collection before and after the run to `resultados_concorrencia_qdrant_<metric>_<suffix>_segmentos.txt`.
+* **Concurrency Scaling (1 to 32 client processes):** `python3 scripts/escalabilidade_qdrant.py --metric l2` (3 replicas). Qdrant is queried through direct HTTP requests, because `qdrant-client` 1.9.2 limited the throughput; `escalabilidade_chromadb_http.py` measures ChromaDB in the same way. The scripts also record, at each level, the CPU time of the client processes and the use of the whole machine (`psutil`), and write `resultados_concorrencia_<engine>_<metric>_cpu.csv` (Table 4.30). The throughput of the main campaign (Tables 4.27 and 4.28) is in the files without the `_cpu` suffix, written by the previous version of the scripts, which did not record the CPU. `escalabilidade_qdrant.py` also writes the number of segments of the collection before and after the run to `resultados_concorrencia_qdrant_<metric>_<suffix>_segmentos.txt`.
 
-**Client and server on separate cores (Table 4.30).** To check how much of each plateau comes from sharing the host with the client, the levels of 8, 16 and 32 processes were repeated with the containers on cores 2 and 3 and the client on cores 0 and 1. Restore the containers to the 4 cores at the end:
+**Client and server on separate cores (Table 4.31).** To check how much of each plateau comes from sharing the host with the client, the levels of 8, 16 and 32 processes were repeated with the containers on cores 2 and 3 and the client on cores 0 and 1. Restore the containers to the 4 cores at the end:
 
 ```bash
 docker update --cpuset-cpus 2,3 qdrant pgvector chromadb
@@ -268,11 +276,11 @@ curl -s http://localhost:6333/collections/disk_test_l2 | grep -o '"segments_coun
 The diagnostic scripts support specific statements of the thesis:
 
 ```bash
-python3 scripts/diagnostico_qdrant.py --metric l2                          # qdrant-client vs. direct HTTP vs. server time (Table 4.8)
-python3 scripts/diagnostico_pgvector_servidor.py --metric l2 --perfil omissao  # pgvector client latency vs. server time (Table 4.9)
-python3 scripts/diagnostico_pedido_vazio.py --motor chromadb --metric l2      # server time estimated from an empty request (Table 4.10)
+python3 scripts/diagnostico_qdrant.py --metric l2                          # qdrant-client vs. direct HTTP vs. server time (Table 4.9)
+python3 scripts/diagnostico_pgvector_servidor.py --metric l2 --perfil omissao  # pgvector client latency vs. server time (Table 4.10)
+python3 scripts/diagnostico_pedido_vazio.py --motor chromadb --metric l2      # server time estimated from an empty request (Table 4.11)
 python3 scripts/diagnostico_serializacao_pgvector.py                        # size and preparation time of the vectors sent by pgvector
-python3 scripts/diagnostico_concorrencia.py                                 # threads vs. processes, qdrant-client vs. HTTP (Table 4.25)
+python3 scripts/diagnostico_concorrencia.py                                 # threads vs. processes, qdrant-client vs. HTTP (Table 4.26)
 python3 scripts/diagnostico_concorrencia.py --keepalive                     # Qdrant: qdrant-client with and without keep-alive vs. HTTP (Section 4.1.8)
 ```
 
@@ -293,19 +301,20 @@ python3 scripts/diagnostico_pgvector_servidor.py --metric l2 --perfil afinado --
 python3 scripts/otimizacao_pgvector.py --metric l2 --perfil afinado --m 16 --ef-search 64 80 96 112 128 --replica 1
 ```
 
-Run `afinado`, `controlo` and the diagnostic for both metrics. The last command, run three times per metric (`--replica 1` to `3`; in Cosine, `--ef-search 64 96 104 112`), finds the `ef_search` at which pgvector reaches the Recall@10 of Qdrant, in the protocol of the parameter optimization (Table 4.34).
+Run `afinado`, `controlo` and the diagnostic for both metrics. The last command, run three times per metric (`--replica 1` to `3`; in Cosine, `--ef-search 64 96 104 112`), finds the `ef_search` at which pgvector reaches the Recall@10 of Qdrant, in the protocol of the parameter optimization (Table 4.35).
 
 ### Step 7: Statistical Analysis and Figures
 Once the CSV results are generated, run the statistical analysis script on the base benchmark results. It computes the medians of the replicas and compares the engines with the exact Mann-Whitney U test, with Holm's correction for multiple comparisons, Cliff's delta and the Hodges-Lehmann estimator. The other analysis scripts apply the same tests, or summarise the replicas, for the complementary experiments:
 
 ```bash
-python3 scripts/analise_estatistica.py results/benchmark_base       # Tables 4.1, 4.2, 4.4 and 4.5
+python3 scripts/analise_estatistica.py results/benchmark_base       # Tables 4.1, 4.2, 4.5 and 4.6
 python3 scripts/analise_protocolo_lote.py results/benchmark_base    # Table 4.3
 python3 scripts/analise_qdrant_http.py results/benchmark_base       # Qdrant with direct HTTP requests (Tables 4.1 and 4.2)
-python3 scripts/analise_replicas.py results                         # replicas of RAM, optimization and disk (Tables 4.13, 4.16 and 4.24)
-python3 scripts/analise_pgvector_afinado.py results/pgvector_sensitivity          # Section 4.1.9 (Table 4.31)
-python3 scripts/analise_pgvector_2x2.py results/pgvector_sensitivity --metric l2   # Table 4.32
-python3 scripts/analise_otimizacao_pgvector_afinado.py --metric L2 --pasta results/pgvector_sensitivity   # Table 4.34 (also --metric Cosine)
+python3 scripts/analise_qdrant_segmentos.py results/benchmark_base  # Qdrant with a single segment holding data (Table 4.4)
+python3 scripts/analise_replicas.py results                         # replicas of RAM, optimization and disk (Tables 4.14, 4.17 and 4.25)
+python3 scripts/analise_pgvector_afinado.py results/pgvector_sensitivity          # Section 4.1.9 (Table 4.32)
+python3 scripts/analise_pgvector_2x2.py results/pgvector_sensitivity --metric l2   # Table 4.33
+python3 scripts/analise_otimizacao_pgvector_afinado.py --metric L2 --pasta results/pgvector_sensitivity   # Table 4.35 (also --metric Cosine)
 python3 scripts/gerar_figuras.py --dados results --saida figures
 ```
 `gerar_figuras.py` writes the LaTeX (pgfplots) code of the ten figures of Chapter 4, included in the thesis with `\input{figuras/<name>.tex}` (in this repository, they are in `figures/`).
@@ -328,7 +337,8 @@ These limitations are discussed in Section 5.6 of the thesis. They define the co
 * **Memory figures count the page cache only in part:** RAM values come from `docker stats` and the cgroup statistics, which count the operating system's file cache only in part and depending on the history of the host: in pgvector's diagnostic, the pages stayed in memory after a container restart but were no longer counted (Section 4.1.9). This favours pgvector with the default configuration, which serves its queries from that cache, and prevents comparing the memory totals of its two configurations.
 * **Few replicas in some experiments:** each configuration of the parameter optimization was measured once, and only the selected values of `m` were replicated three times. RAM profiling and disk usage have one representative run and three additional replicas. Small differences in these experiments, such as optimization choices that differ by 0.01 to 0.05 percentage points of recall, should be read as indicative.
 * **Segments of Qdrant's collections:** the number of segments changed between creations with the same data and parameters (3 or 4 at 1M vectors) and changes the concurrent throughput by about 20%; it was not recorded in the main campaign. The concurrency values were reproduced with a collection of 4 segments.
-* **Engine versions:** Qdrant 1.9.4 (2024) is older than the pgvector (0.8.1) and ChromaDB (1.5.5) versions evaluated. Later versions of Qdrant and of its client may perform differently.
+* **Qdrant's Recall@10 depends on the number of graphs:** in the default configuration, each segment has its own HNSW graph and every query searches all of them, so with the same `m`, `ef_construction` and `ef_search` Qdrant does more search work than pgvector and ChromaDB, which have a single graph. With the collection in a single segment holding data, Recall@10 fell from 98.83% to 96.99% in L2 (from 98.82% to 96.98% in Cosine), below pgvector, and the p50 latency from 2.02 ms to 1.87 ms (Table 4.4). The conclusions of the comparison at the same Recall@10 (Table 4.18) still hold.
+* **Engine versions:** Qdrant 1.9.4 (2024) is older than the pgvector (0.8.1) and ChromaDB (1.5.5) versions evaluated. Later versions of Qdrant and of its client may perform differently. In an exploratory diagnostic (L2, 1M vectors, 5 replicas, latency only), the median with Qdrant 1.20.1 was about 2.13 ms through `qdrant-client` 1.20.0 and 1.50 ms through direct HTTP requests, against 2.01 ms and 1.75 ms with 1.9.4 ([qdrant-client issue #1696](https://github.com/qdrant/qdrant-client/issues/1696)).
 * **Two campaigns:** the experiments were run in two campaigns. Only the final one (with the `performance` CPU governor and the corrected protocols) is reported in the thesis and included in this repository. The only exception is the log of an earlier run of Qdrant's optimization, in `results/optimization/leitura_8gib/`, which the thesis discusses in Section 4.1.4.
 
 ### Practical notes for reproduction
