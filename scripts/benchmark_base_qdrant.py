@@ -23,9 +23,16 @@ diagnostico_qdrant.py, em vez do qdrant-client. A inserção e a indexação
 continuam a ser feitas pelo qdrant-client, para os tempos ficarem comparáveis.
 Os resultados vão para results_qdrant_<metrica>_http.csv.
 
+Com --segmentos 1 repete só a escala de 1 000 000 vetores com a coleção criada
+com default_segment_number = 1, para o índice ser um único grafo HNSW em vez de
+um grafo por segmento (4 na campanha principal). Tudo o resto fica igual. Regista
+o número de segmentos da coleção depois da indexação, numa coluna a mais
+(Segments). Os resultados vão para results_qdrant_<metrica>_1seg.csv.
+
 Uso: python benchmark_base_qdrant.py --metric l2
      python benchmark_base_qdrant.py --metric l2 --protocolo lote
      python benchmark_base_qdrant.py --metric l2 --cliente http
+     python benchmark_base_qdrant.py --metric l2 --segmentos 1
 """
 import argparse
 import csv
@@ -48,6 +55,7 @@ TIMEOUT_S      = 1800
 ESCALA_LOTE    = 100_000     # única escala repetida com --protocolo lote
 LIMIAR_LOTE_KB = 1000        # INDEXING_THRESHOLD_KB do lote_inserir_qdrant.py
 ESCALA_HTTP    = 1_000_000   # única escala repetida com --cliente http
+ESCALA_SEG     = 1_000_000   # única escala repetida com --segmentos
 SEARCH_URL     = "http://localhost:6333/collections/sift_bench/points/search"
 
 METRIC_CONFIG = {
@@ -137,14 +145,17 @@ def esperar_indexacao(client, n):
     raise TimeoutError("A indexação não terminou dentro do limite.")
 
 
-def run_bench(metric, protocolo="base", cliente="qdrant-client"):
+def run_bench(metric, protocolo="base", cliente="qdrant-client", segmentos=None):
     cfg = METRIC_CONFIG[metric]
     lote = protocolo == "lote"
     http = cliente == "http"
-    if lote and http:
-        raise SystemExit("--protocolo lote e --cliente http são ensaios separados; usar um de cada vez.")
-    escalas = [ESCALA_LOTE] if lote else [ESCALA_HTTP] if http else SCALES
-    sufixo = "_protocolo_lote" if lote else "_http" if http else ""
+    seg = segmentos is not None
+    if sum([lote, http, seg]) > 1:
+        raise SystemExit("--protocolo lote, --cliente http e --segmentos são ensaios separados; usar um de cada vez.")
+    escalas = ([ESCALA_LOTE] if lote else [ESCALA_HTTP] if http
+               else [ESCALA_SEG] if seg else SCALES)
+    sufixo = ("_protocolo_lote" if lote else "_http" if http
+              else f"_{segmentos}seg" if seg else "")
     results_file = cfg["results_file"].replace(".csv", sufixo + ".csv")
     client = QdrantClient(host="localhost", port=6333, timeout=300)
     query_vecs = np.load(QUERY_FILE).astype(np.float32)
@@ -167,7 +178,7 @@ def run_bench(metric, protocolo="base", cliente="qdrant-client"):
         writer = csv.writer(f)
         writer.writerow(["Replicate", "Scale", "Ingest_Time_s", "Index_Build_s", "Ready_Time_s",
                 "RAM_Baseline_GB", "RAM_Build_Peak_GB", "RAM_Query_Avg_GB",
-                "p50_ms", "p95_ms", "p99_ms", "QPS", "Recall@10"])
+                "p50_ms", "p95_ms", "p99_ms", "QPS", "Recall@10"] + (["Segments"] if seg else []))
         for r in range(1, REPLICATES + 1):
             print(f"\n=== RÉPLICA {r} ===")
             reiniciar_contentor(CONTAINER_NAME, lambda: client.get_collections() is not None)
@@ -187,7 +198,8 @@ def run_bench(metric, protocolo="base", cliente="qdrant-client"):
                     vectors_config=VectorParams(size=128, distance=cfg["distance"]),
                     hnsw_config=HnswConfigDiff(m=16, ef_construct=200),
                     optimizers_config=OptimizersConfigDiff(
-                        indexing_threshold=LIMIAR_LOTE_KB if lote else 0))
+                        indexing_threshold=LIMIAR_LOTE_KB if lote else 0,
+                        default_segment_number=segmentos if seg else None))
 
                 monitor = DockerMonitor(CONTAINER_NAME); monitor.start()
                 t0 = time.perf_counter()
@@ -198,6 +210,11 @@ def run_bench(metric, protocolo="base", cliente="qdrant-client"):
                                              optimizer_config=OptimizersConfigDiff(indexing_threshold=1))
                 esperar_indexacao(client, n)
                 t2 = time.perf_counter()
+                if seg:
+                    n_seg = client.get_collection("sift_bench").segments_count
+                    print(f"  Segmentos depois da indexação: {n_seg}")
+                    if n_seg != segmentos + 1:
+                        print(f"  AVISO: a coleção tem {n_seg} segmentos; esperavam-se {segmentos + 1} (os com dados e um vazio para novas escritas).")
 
                 for i in range(WARMUP_QUERIES):
                     pesquisar(i)
@@ -217,7 +234,8 @@ def run_bench(metric, protocolo="base", cliente="qdrant-client"):
                 rec = calculate_recall(res, gt)
                 writer.writerow([r, n, f"{t1-t0:.4f}", f"{t2-t1:.4f}", f"{t2-t0:.4f}",
                                  f"{repouso:.4f}", f"{pico:.4f}", f"{media:.4f}",
-                                 f"{p50:.4f}", f"{p95:.4f}", f"{p99:.4f}", f"{qps:.2f}", f"{rec:.4f}"])
+                                 f"{p50:.4f}", f"{p95:.4f}", f"{p99:.4f}", f"{qps:.2f}", f"{rec:.4f}"]
+                                + ([n_seg] if seg else []))
                 f.flush()
                 print(f"  N={n}: ingestão {t1-t0:.1f}s + índice {t2-t1:.1f}s | p50={p50:.2f}ms "
                       f"QPS={qps:.0f} Recall={rec:.4f} | RAM pico +{pico:.2f} GB, consultas +{media:.2f} GB")
@@ -233,5 +251,7 @@ if __name__ == "__main__":
                    help="lote: só 100 000 vetores, com o indexing_threshold do ensaio de lote")
     p.add_argument("--cliente", choices=["qdrant-client", "http"], default="qdrant-client",
                    help="http: só 1 000 000 vetores, com as consultas por pedidos HTTP diretos")
+    p.add_argument("--segmentos", type=int, choices=[1], default=None,
+                   help="1: só 1 000 000 vetores, com a coleção num único segmento")
     args = p.parse_args()
-    run_bench(args.metric, args.protocolo, args.cliente)
+    run_bench(args.metric, args.protocolo, args.cliente, args.segmentos)
